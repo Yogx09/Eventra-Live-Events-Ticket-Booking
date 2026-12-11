@@ -1,0 +1,149 @@
+# EventHub — Full-Stack Event Ticket Booking System
+
+EventHub is a full-stack Event Ticket Booking System built using Test-Driven Development (TDD). It provides a RESTful Node.js/TypeScript backend backed by a persistent file-based SQLite database (`node:sqlite`), paired with a responsive React, TypeScript, and Tailwind CSS single-page application.
+
+---
+
+## Key Features
+
+### Backend REST API (`/api`)
+- **Authentication & Role-Based Access (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`)**
+  - Password hashing with `bcryptjs` and stateless JWT Bearer token authentication.
+  - Self-registration always assigns the `'user'` role (privilege escalation via request payloads is blocked).
+- **Protected Events Catalog & Search (`/api/events`)**
+  - `GET /api/events` — Returns upcoming events sorted chronologically (`includePast=true` supported for viewing past events).
+  - `GET /api/events/search` — Filter upcoming events by `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, and `maxPrice`.
+  - `POST /api/events`, `PUT /api/events/:id`, `DELETE /api/events/:id` — Admin-only event management with unique case-insensitive `eventCode` enforcement.
+- **Transactional Ticket Booking & Cancellation (`/api/events/:id/book`, `/api/events/:id/add-seats`, `/api/bookings/me`, `/api/bookings/:id/cancel`)**
+  - Uses `BEGIN IMMEDIATE` SQLite transactions so concurrent bookings never oversell seats.
+  - Enforces whole-number ticket counts (`>= 1` and `<= seatsAvailable`), rejects past events, and freezes `totalPrice` at the ticket price at booking time.
+  - Admin-only seat replenishment via `POST /api/events/:id/add-seats`.
+  - Owner-only pre-event booking cancellation (`POST /api/bookings/:id/cancel`) that atomically restores seats and rejects duplicate cancellations.
+
+### Frontend Single-Page Application (React + Tailwind CSS)
+- **Authentication View** with Sign In / Create Account tabs and one-click Quick Demo Credential autofill for both Member and Admin accounts.
+- **Upcoming Events Dashboard** featuring multi-criteria search/filtering, past-event toggle, category badges, real-time seat counters, and disabled `Book Tickets` buttons for sold-out or already-started events.
+- **Ticket Booking Modal** with ticket stepper, live total calculation, and availability guardrails.
+- **My Bookings Page** with booking summary metrics, status pills (`Confirmed` / `Cancelled`), and pre-event cancellation controls.
+- **Admin Controls** to create, edit, delete events, and add seats inline.
+
+---
+
+## Screenshots
+
+### Sign In & Demo Access
+![Sign In Page](docs/screenshots/auth-login.png)
+
+### Upcoming Events Dashboard & Search Filters
+![Upcoming Events Dashboard](docs/screenshots/dashboard-events.png)
+
+### Ticket Booking Modal
+![Ticket Booking Modal](docs/screenshots/booking-modal.png)
+
+### My Bookings & Cancellation
+![My Bookings Page](docs/screenshots/my-bookings.png)
+
+### Admin Management Controls
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+
+---
+
+## Project Structure
+
+```text
+.
+├── backend/
+│   ├── src/
+│   │   ├── db/            # SQLite schema, transactions, and idempotent seeding
+│   │   ├── middleware/    # JWT auth, admin guard, and central error handling
+│   │   ├── routes/        # Auth, Events, and Bookings Express routers
+│   │   ├── services/      # AuthService, EventService, BookingService
+│   │   ├── types/         # Shared domain models and node:sqlite declarations
+│   │   ├── utils/         # Custom AppError classes and input validators
+│   │   ├── app.ts         # Express application factory
+│   │   └── server.ts      # HTTP server entrypoint
+│   └── tests/             # Vitest + Supertest integration & persistence suites
+├── frontend/
+│   ├── src/
+│   │   ├── api/           # Typed fetch API client
+│   │   ├── components/    # Navbar, AuthView, EventCard, EventFilters, Modals, MyBookingsView
+│   │   ├── types/         # Frontend TypeScript interfaces
+│   │   └── App.tsx        # Root application state & routing
+│   └── tests/             # Vitest + React Testing Library unit & E2E flow tests
+├── docs/screenshots/      # Captured screenshots of the running application
+└── prompts/               # Raw AI assistant conversation transcript(s)
+```
+
+---
+
+## Local Setup & Running the Project
+
+### Prerequisites
+- **Node.js v22.13+ or v24+** (uses built-in `node:sqlite` — verified on Node `v24.14.1`)
+- **npm 10+**
+
+### 1. Start the Backend API
+```bash
+cd backend
+npm install
+cp .env.example .env   # optional; defaults to PORT=4000 and ./data/events.db
+npm run dev
+```
+The backend starts on `http://localhost:4000`, creates `./data/events.db` automatically, and seeds sample events and demo accounts idempotently:
+- **Demo Member**: `user@eventhub.com` / `User@1234`
+- **Demo Admin**: `admin@eventhub.com` / `Admin@1234`
+
+### 2. Start the Frontend SPA
+Open a second terminal:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser. Vite proxies `/api/*` requests directly to `http://localhost:4000`.
+
+### Production Build
+```bash
+cd backend && npm run build && npm start
+cd frontend && npm run build
+```
+
+---
+
+## Test Report
+
+### Backend Suite (`cd backend && npm run test:coverage`)
+All **4 test files / 28 tests** pass against isolated file-backed SQLite databases:
+- `tests/auth.test.ts` — **10 passed**: registration, case-insensitive duplicate email conflict, input validation, role hardening, login, JWT verification.
+- `tests/events.test.ts` — **8 passed**: 401/403 access control, admin CRUD, unique `eventCode` enforcement, validation, chronological upcoming listing, multi-criteria search (`name`, `venue`, `category`, price range, date range).
+- `tests/bookings.test.ts` — **8 passed**: atomic ticket booking, frozen `totalPrice` at booking time, invalid ticket rejection without mutating seats, past-event rejection, admin `add-seats`, owner-only pre-event cancellation, seat restoration, double-cancel rejection.
+- `tests/persistence.test.ts` — **2 passed**: disk persistence across separate app restarts and idempotent seeding.
+
+**Backend Coverage Summary (V8):**
+- Statements: **93.5%**
+- Branches: **83.01%**
+- Functions: **100%**
+- Lines: **93.5%**
+
+### Frontend Suite (`cd frontend && npm test`)
+All **1 test file / 4 tests** pass via Vitest + React Testing Library + jsdom:
+- `tests/App.test.tsx` — **4 passed**: disabled `Book Tickets` buttons for sold-out and started events, admin-only controls visibility, cancellation eligibility in `MyBookingsView`, and end-to-end login → book → My Bookings → cancel flow.
+
+### Live End-to-End Browser Verification
+Verified against the live Express + SQLite backend and Vite React frontend using headless Chrome (Playwright) covering login, event browsing, booking modal calculation, booking confirmation, seat count updates, booking cancellation, and admin mode.
+
+---
+
+## My AI Usage
+
+### AI Tools Used
+- **Google Antigravity (Gemini)**: Used as an interactive pair-programming assistant throughout the project lifecycle.
+
+### How I Used AI
+- **Architecture & Planning**: Brainstormed the REST API endpoint contracts, SQLite schema with foreign-key constraints, `BEGIN IMMEDIATE` transaction boundaries for atomic seat booking/cancellation, and TDD Red-Green-Refactor milestones.
+- **Test-Driven Development**: Generated initial Vitest + Supertest integration test suites (`auth.test.ts`, `events.test.ts`, `bookings.test.ts`, `persistence.test.ts`) before implementing each service and route module, verifying every Red failure prior to writing production code.
+- **Implementation & Refactoring**: Accelerated boilerplate generation for Express routers, TypeScript models, shared input validators (`src/utils/validators.ts`), and React + Tailwind UI components (`AuthView`, `EventCard`, `EventFilters`, modals, and `MyBookingsView`).
+- **Verification & Troubleshooting**: Resolved environment-specific issues (switching from native `better-sqlite3` to Node 24's built-in `node:sqlite`, fixing ARIA `role="tab"` disambiguation in Testing Library queries, and writing an automated Playwright E2E script to verify the live UI and capture screenshots).
+
+### Reflection on Impact
+Using an AI coding assistant in a strict Red-Green-Refactor loop significantly accelerated boilerplate and edge-case test authoring while keeping design control in my hands. Writing failing tests first ensured every AI-generated implementation detail—such as preventing role escalation on registration, preserving booking price snapshots, and rejecting post-start cancellations—was verified immediately by automated assertions rather than accepted blindly.
