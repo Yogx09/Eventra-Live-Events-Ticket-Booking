@@ -6,8 +6,10 @@ import { createDatabase } from './db/database';
 import { createAuthMiddleware } from './middleware/authMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
+import { createBookingRouter } from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
 import { AuthService } from './services/authService';
+import { BookingService } from './services/bookingService';
 import { EventService } from './services/eventService';
 
 export interface AppConfig {
@@ -20,6 +22,7 @@ export interface AppInstance {
   db: DatabaseSync;
   authService: AuthService;
   eventService: EventService;
+  bookingService: BookingService;
   close: () => void;
 }
 
@@ -36,6 +39,7 @@ export function createApp(config: AppConfig = {}): AppInstance {
   const db = createDatabase(dbPath);
   const authService = new AuthService(db, jwtSecret);
   const eventService = new EventService(db);
+  const bookingService = new BookingService(db, eventService);
   const { authenticate, requireAdmin } = createAuthMiddleware(authService);
 
   const app = express();
@@ -47,7 +51,11 @@ export function createApp(config: AppConfig = {}): AppInstance {
   });
 
   app.use('/api/auth', createAuthRouter(authService, authenticate));
-  app.use('/api/events', createEventRouter(eventService, authenticate, requireAdmin));
+  app.use(
+    '/api/events',
+    createEventRouter(eventService, bookingService, authenticate, requireAdmin)
+  );
+  app.use('/api/bookings', createBookingRouter(bookingService, authenticate));
 
   app.use(errorHandler);
 
@@ -56,6 +64,7 @@ export function createApp(config: AppConfig = {}): AppInstance {
     db,
     authService,
     eventService,
+    bookingService,
     close: () => {
       db.close();
     }

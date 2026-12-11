@@ -1,5 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { AuthenticatedRequest } from '../middleware/authMiddleware';
+import type { BookingService } from '../services/bookingService';
 import type { EventService } from '../services/eventService';
 import { BadRequestError } from '../utils/errors';
 
@@ -16,6 +17,7 @@ function parseOptionalNumber(raw: unknown, fieldName: string): number | undefine
 
 export function createEventRouter(
   eventService: EventService,
+  bookingService: BookingService,
   authenticate: (req: AuthenticatedRequest, res: Response, next: NextFunction) => void,
   requireAdmin: (req: AuthenticatedRequest, res: Response, next: NextFunction) => void
 ): Router {
@@ -59,6 +61,18 @@ export function createEventRouter(
     const id = String(req.params.id);
     eventService.deleteEvent(id);
     res.status(200).json({ message: 'Event deleted successfully' });
+  });
+
+  router.post('/:id/book', (req: AuthenticatedRequest, res: Response) => {
+    const eventId = String(req.params.id);
+    const result = bookingService.bookTickets(req.user!.id, eventId, req.body?.tickets);
+    res.status(201).json(result);
+  });
+
+  router.post('/:id/add-seats', requireAdmin, (req: Request, res: Response) => {
+    const eventId = String(req.params.id);
+    const event = bookingService.addSeats(eventId, req.body?.seats);
+    res.status(200).json({ event });
   });
 
   return router;
