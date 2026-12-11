@@ -172,6 +172,7 @@ describe('MyBookingsView component', () => {
         bookings={bookings}
         loading={false}
         onCancelBooking={vi.fn()}
+        onViewTicket={vi.fn()}
         onBrowseEvents={vi.fn()}
       />
     );
@@ -277,11 +278,22 @@ describe('App end-to-end user flow', () => {
 
     await user.click(screen.getByRole('button', { name: /confirm booking/i }));
     await waitFor(() => {
+      expect(screen.getByText(/interactive e-ticket pass/i)).toBeInTheDocument();
+      expect(screen.getAllByText('Alex Rivera').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('CON-2026-01').length).toBeGreaterThan(0);
+    });
+
+    // Flip to VIP Pass side and then close E-Ticket modal
+    await user.click(screen.getByRole('button', { name: /vip pass/i }));
+    await user.click(screen.getByRole('button', { name: /close modal/i }));
+
+    await waitFor(() => {
       expect(screen.getByText(/18 seats available/i)).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: /my bookings/i }));
     await waitFor(() => {
+      expect(screen.getByRole('button', { name: /view e-ticket/i })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /cancel booking/i })).toBeInTheDocument();
     });
 

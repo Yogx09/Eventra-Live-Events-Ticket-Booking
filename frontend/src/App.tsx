@@ -7,6 +7,7 @@ import { BookTicketModal } from './components/BookTicketModal';
 import { EventCard } from './components/EventCard';
 import { EventFilters } from './components/EventFilters';
 import { EventFormModal } from './components/EventFormModal';
+import { EventTicketModal } from './components/EventTicketModal';
 import { MyBookingsView } from './components/MyBookingsView';
 import { Navbar } from './components/Navbar';
 import type {
@@ -55,6 +56,7 @@ export function App() {
   const [loadingBookings, setLoadingBookings] = useState(false);
 
   const [bookingTarget, setBookingTarget] = useState<EventItem | null>(null);
+  const [ticketModalBooking, setTicketModalBooking] = useState<BookingItem | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [addSeatsTarget, setAddSeatsTarget] = useState<EventItem | null>(null);
@@ -165,6 +167,18 @@ export function App() {
     const res = await apiClient.bookTickets(token, eventId, tickets);
     setEvents((prev) => prev.map((e) => (e.id === eventId ? res.event : e)));
     showToast('success', `Booked ${tickets} ticket(s) for ${res.event.name}!`);
+    setTicketModalBooking({
+      ...res.booking,
+      event: {
+        id: res.event.id,
+        eventCode: res.event.eventCode,
+        name: res.event.name,
+        venue: res.event.venue,
+        category: res.event.category,
+        dateTime: res.event.dateTime,
+        ticketPrice: res.event.ticketPrice
+      }
+    });
     if (activeTab === 'bookings') {
       void fetchBookings();
     }
@@ -337,6 +351,7 @@ export function App() {
               bookings={bookings}
               loading={loadingBookings}
               onCancelBooking={handleCancelBooking}
+              onViewTicket={setTicketModalBooking}
               onBrowseEvents={() => setActiveTab('events')}
             />
           </div>
@@ -371,6 +386,14 @@ export function App() {
           event={addSeatsTarget}
           onClose={() => setAddSeatsTarget(null)}
           onConfirm={handleAddSeats}
+        />
+      )}
+
+      {ticketModalBooking && (
+        <EventTicketModal
+          booking={ticketModalBooking}
+          user={user}
+          onClose={() => setTicketModalBooking(null)}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, CheckCircle2, MapPin, Ticket, XCircle } from 'lucide-react';
+import { Calendar, CheckCircle2, MapPin, QrCode, Ticket, XCircle } from 'lucide-react';
 import type { BookingItem } from '../types';
 import { formatEventDate } from './EventCard';
 
@@ -7,6 +7,7 @@ interface MyBookingsViewProps {
   bookings: BookingItem[];
   loading: boolean;
   onCancelBooking: (bookingId: string) => Promise<void>;
+  onViewTicket: (booking: BookingItem) => void;
   onBrowseEvents: () => void;
 }
 
@@ -14,6 +15,7 @@ export function MyBookingsView({
   bookings,
   loading,
   onCancelBooking,
+  onViewTicket,
   onBrowseEvents
 }: MyBookingsViewProps) {
   const [cancellingId, setCancellingId] = useState<string | null>(null);
@@ -143,22 +145,33 @@ export function MyBookingsView({
                     </p>
                   </div>
 
-                  {canCancel ? (
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      disabled={cancellingId === booking.id}
-                      onClick={() => handleCancel(booking.id)}
-                      className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-60"
+                      onClick={() => onViewTicket(booking)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/20"
                     >
-                      {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
+                      <QrCode className="h-3.5 w-3.5" />
+                      View E-Ticket
                     </button>
-                  ) : (
-                    booking.status === 'confirmed' && (
-                      <span className="text-xs font-medium text-slate-500">
-                        Event already started
-                      </span>
-                    )
-                  )}
+
+                    {canCancel ? (
+                      <button
+                        type="button"
+                        disabled={cancellingId === booking.id}
+                        onClick={() => handleCancel(booking.id)}
+                        className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-60"
+                      >
+                        {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
+                      </button>
+                    ) : (
+                      booking.status === 'confirmed' && (
+                        <span className="text-xs font-medium text-slate-500">
+                          Event already started
+                        </span>
+                      )
+                    )}
+                  </div>
                 </div>
               </article>
             );

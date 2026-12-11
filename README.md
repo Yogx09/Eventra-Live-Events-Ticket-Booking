@@ -24,7 +24,8 @@ EventHub is a full-stack Event Ticket Booking System built using Test-Driven Dev
 - **Authentication View** with Sign In / Create Account tabs and one-click Quick Demo Credential autofill for both Member and Admin accounts.
 - **Upcoming Events Dashboard** featuring multi-criteria search/filtering, past-event toggle, category badges, real-time seat counters, and disabled `Book Tickets` buttons for sold-out or already-started events.
 - **Ticket Booking Modal** with ticket stepper, live total calculation, and availability guardrails.
-- **My Bookings Page** with booking summary metrics, status pills (`Confirmed` / `Cancelled`), and pre-event cancellation controls.
+- **Interactive Two-Sided E-Ticket Pass (`LunarBoardingPass`)** in `src/components/ui/lunar-boarding-pass.tsx` wrapped by `EventTicketModal`: automatically opens upon booking and from **My Bookings**, populated with the live booking's pass holder, event code, venue, showtime, ticket count, total paid, interactive 3D flip (VIP Pass ↔ Ticket Stub), and tearable perforated stub.
+- **My Bookings Page** with booking summary metrics, status pills (`Confirmed` / `Cancelled`), **View E-Ticket** trigger, and pre-event cancellation controls.
 - **Admin Controls** to create, edit, delete events, and add seats inline.
 
 ---
@@ -39,6 +40,10 @@ EventHub is a full-stack Event Ticket Booking System built using Test-Driven Dev
 
 ### Ticket Booking Modal
 ![Ticket Booking Modal](docs/screenshots/booking-modal.png)
+
+### Interactive E-Ticket Pass (Ticket Stub & VIP Face)
+![Interactive E-Ticket Stub](docs/screenshots/eticket-stub.png)
+![Interactive E-Ticket VIP Face](docs/screenshots/eticket-vip.png)
 
 ### My Bookings & Cancellation
 ![My Bookings Page](docs/screenshots/my-bookings.png)
