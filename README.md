@@ -152,8 +152,8 @@ All **4 test files / 29 tests** pass against isolated file-backed SQLite and lib
 - Lines: **93.12%**
 
 ### Frontend Suite (`cd frontend && npm test`)
-All **1 test file / 5 tests** pass via Vitest + React Testing Library + jsdom:
-- `tests/App.test.tsx` — **5 passed**: disabled `Book Tickets` buttons for sold-out and started events, admin-only controls visibility, cancellation eligibility in `MyBookingsView`, distinct Admin Operations vs Member Insights role views in `EventInsightsView`, and end-to-end login → book (3D Seat Map & Quick Quantity + E-Ticket pass) → My Bookings → cancel → `Insights` & `Themes` icon menu switching flow.
+All **1 test file / 6 tests** pass via Vitest + React Testing Library + jsdom:
+- `tests/App.test.tsx` — **6 passed**: disabled `Book Tickets` buttons for sold-out and started events, admin-only controls visibility, cancellation eligibility in `MyBookingsView`, distinct Admin Operations vs Member Insights role views in `EventInsightsView`, 3D Seat Map inventory synchronization (`seatsAvailable` matching per-section counts and `Best available` selection), and end-to-end login → book (3D Seat Map & Quick Quantity + E-Ticket pass) → My Bookings → cancel → `Insights` & `Themes` icon menu switching flow.
 
 ### Live End-to-End Browser Verification
 Verified against the live Express + SQLite backend and Vite React frontend using headless Chrome (Playwright) covering login, event browsing, booking modal calculation, booking confirmation, seat count updates, booking cancellation, and admin mode.
