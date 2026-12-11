@@ -11,4 +11,5 @@ coverage/
 .env.local
 .DS_Store
 *.bundle
+*.tsbuildinfo
 _commit_msg.txt

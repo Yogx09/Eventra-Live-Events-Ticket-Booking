@@ -91,9 +91,11 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
         </div>
 
         <div className="p-8 lg:col-span-3 lg:p-10">
-          <div className="flex rounded-xl border border-slate-800 bg-slate-950/70 p-1">
+          <div role="tablist" aria-label="Authentication mode" className="flex rounded-xl border border-slate-800 bg-slate-950/70 p-1">
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
               onClick={() => {
                 setMode('login');
                 setError(null);
@@ -108,6 +110,8 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
               onClick={() => {
                 setMode('register');
                 setError(null);

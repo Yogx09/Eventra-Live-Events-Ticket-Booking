@@ -1,0 +1,294 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../src/App';
+import { apiClient } from '../src/api/client';
+import { EventCard } from '../src/components/EventCard';
+import { MyBookingsView } from '../src/components/MyBookingsView';
+import type { BookingItem, EventItem, User } from '../src/types';
+
+const futureIso = (days: number) =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+const pastIso = (days: number) =>
+  new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+const sampleUser: User = {
+  id: 'u-1',
+  name: 'Alex Rivera',
+  email: 'user@eventhub.com',
+  role: 'user',
+  createdAt: new Date().toISOString()
+};
+
+const upcomingEvent: EventItem = {
+  id: 'e-1',
+  eventCode: 'CON-2026-01',
+  name: 'Neon Horizons Concert',
+  venue: 'Starlight Arena',
+  category: 'concert',
+  dateTime: futureIso(10),
+  ticketPrice: 50,
+  seatsAvailable: 20,
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString()
+};
+
+const soldOutEvent: EventItem = {
+  ...upcomingEvent,
+  id: 'e-2',
+  eventCode: 'THT-2026-02',
+  name: 'Sold Out Play',
+  seatsAvailable: 0
+};
+
+const pastEvent: EventItem = {
+  ...upcomingEvent,
+  id: 'e-3',
+  eventCode: 'OLD-2025-01',
+  name: 'Past Summit',
+  dateTime: pastIso(2),
+  seatsAvailable: 15
+};
+
+describe('EventCard component', () => {
+  it('disables Book button when event is sold out or already started', () => {
+    const noop = vi.fn();
+
+    render(
+      <div>
+        <EventCard
+          event={upcomingEvent}
+          isAdmin={false}
+          onBook={noop}
+          onEdit={noop}
+          onDelete={noop}
+          onAddSeats={noop}
+        />
+        <EventCard
+          event={soldOutEvent}
+          isAdmin={false}
+          onBook={noop}
+          onEdit={noop}
+          onDelete={noop}
+          onAddSeats={noop}
+        />
+        <EventCard
+          event={pastEvent}
+          isAdmin={false}
+          onBook={noop}
+          onEdit={noop}
+          onDelete={noop}
+          onAddSeats={noop}
+        />
+      </div>
+    );
+
+    expect(screen.getByRole('button', { name: /book tickets/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /sold out/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /event started/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /add seats/i })).not.toBeInTheDocument();
+  });
+
+  it('shows admin action controls only for admin users', () => {
+    const noop = vi.fn();
+    render(
+      <EventCard
+        event={upcomingEvent}
+        isAdmin={true}
+        onBook={noop}
+        onEdit={noop}
+        onDelete={noop}
+        onAddSeats={noop}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /add seats/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /edit/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /delete/i })).toBeInTheDocument();
+  });
+});
+
+describe('MyBookingsView component', () => {
+  it('renders Cancel button only for confirmed upcoming bookings', () => {
+    const bookings: BookingItem[] = [
+      {
+        id: 'b-1',
+        userId: 'u-1',
+        eventId: 'e-1',
+        tickets: 2,
+        totalPrice: 100,
+        bookedAt: new Date().toISOString(),
+        status: 'confirmed',
+        event: {
+          id: 'e-1',
+          eventCode: 'CON-2026-01',
+          name: 'Upcoming Live',
+          venue: 'Arena',
+          category: 'concert',
+          dateTime: futureIso(5),
+          ticketPrice: 50
+        }
+      },
+      {
+        id: 'b-2',
+        userId: 'u-1',
+        eventId: 'e-2',
+        tickets: 1,
+        totalPrice: 50,
+        bookedAt: new Date().toISOString(),
+        status: 'cancelled',
+        event: {
+          id: 'e-2',
+          eventCode: 'CON-2026-02',
+          name: 'Cancelled Show',
+          venue: 'Club',
+          category: 'concert',
+          dateTime: futureIso(8),
+          ticketPrice: 50
+        }
+      },
+      {
+        id: 'b-3',
+        userId: 'u-1',
+        eventId: 'e-3',
+        tickets: 3,
+        totalPrice: 90,
+        bookedAt: pastIso(5),
+        status: 'confirmed',
+        event: {
+          id: 'e-3',
+          eventCode: 'OLD-2025-01',
+          name: 'Started Event',
+          venue: 'Hall',
+          category: 'conference',
+          dateTime: pastIso(1),
+          ticketPrice: 30
+        }
+      }
+    ];
+
+    render(
+      <MyBookingsView
+        bookings={bookings}
+        loading={false}
+        onCancelBooking={vi.fn()}
+        onBrowseEvents={vi.fn()}
+      />
+    );
+
+    const cancelButtons = screen.getAllByRole('button', { name: /cancel booking/i });
+    expect(cancelButtons).toHaveLength(1);
+    expect(screen.getByText(/event already started/i)).toBeInTheDocument();
+  });
+});
+
+describe('App end-to-end user flow', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('logs in, displays upcoming events, books tickets, and cancels booking', async () => {
+    const user = userEvent.setup();
+
+    vi.spyOn(apiClient, 'login').mockResolvedValue({
+      token: 'fake-jwt',
+      user: sampleUser
+    });
+    vi.spyOn(apiClient, 'getMe').mockResolvedValue({ user: sampleUser });
+    vi.spyOn(apiClient, 'getEvents').mockResolvedValue({ events: [upcomingEvent] });
+    vi.spyOn(apiClient, 'bookTickets').mockResolvedValue({
+      booking: {
+        id: 'b-10',
+        userId: sampleUser.id,
+        eventId: upcomingEvent.id,
+        tickets: 2,
+        totalPrice: 100,
+        bookedAt: new Date().toISOString(),
+        status: 'confirmed',
+        event: {
+          id: upcomingEvent.id,
+          eventCode: upcomingEvent.eventCode,
+          name: upcomingEvent.name,
+          venue: upcomingEvent.venue,
+          category: upcomingEvent.category,
+          dateTime: upcomingEvent.dateTime,
+          ticketPrice: upcomingEvent.ticketPrice
+        }
+      },
+      event: { ...upcomingEvent, seatsAvailable: 18 }
+    });
+    vi.spyOn(apiClient, 'getMyBookings').mockResolvedValue({
+      bookings: [
+        {
+          id: 'b-10',
+          userId: sampleUser.id,
+          eventId: upcomingEvent.id,
+          tickets: 2,
+          totalPrice: 100,
+          bookedAt: new Date().toISOString(),
+          status: 'confirmed',
+          event: {
+            id: upcomingEvent.id,
+            eventCode: upcomingEvent.eventCode,
+            name: upcomingEvent.name,
+            venue: upcomingEvent.venue,
+            category: upcomingEvent.category,
+            dateTime: upcomingEvent.dateTime,
+            ticketPrice: upcomingEvent.ticketPrice
+          }
+        }
+      ]
+    });
+    vi.spyOn(apiClient, 'cancelBooking').mockResolvedValue({
+      booking: {
+        id: 'b-10',
+        userId: sampleUser.id,
+        eventId: upcomingEvent.id,
+        tickets: 2,
+        totalPrice: 100,
+        bookedAt: new Date().toISOString(),
+        status: 'cancelled',
+        event: {
+          id: upcomingEvent.id,
+          eventCode: upcomingEvent.eventCode,
+          name: upcomingEvent.name,
+          venue: upcomingEvent.venue,
+          category: upcomingEvent.category,
+          dateTime: upcomingEvent.dateTime,
+          ticketPrice: upcomingEvent.ticketPrice
+        }
+      },
+      event: { ...upcomingEvent, seatsAvailable: 20 }
+    });
+
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /demo member/i }));
+    await user.click(screen.getByRole('button', { name: /^sign in$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Neon Horizons Concert')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+    await user.click(screen.getByRole('button', { name: /increase tickets/i }));
+    expect(screen.getByText('$100.00')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /confirm booking/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/18 seats available/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /my bookings/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /cancel booking/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /cancel booking/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Cancelled')).toBeInTheDocument();
+      expect(screen.getByText(/booking cancelled and seats returned/i)).toBeInTheDocument();
+    });
+  });
+});
