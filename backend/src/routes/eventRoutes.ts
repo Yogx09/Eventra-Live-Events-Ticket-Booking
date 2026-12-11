@@ -1,0 +1,65 @@
+import { Router, type NextFunction, type Request, type Response } from 'express';
+import type { AuthenticatedRequest } from '../middleware/authMiddleware';
+import type { EventService } from '../services/eventService';
+import { BadRequestError } from '../utils/errors';
+
+function parseOptionalNumber(raw: unknown, fieldName: string): number | undefined {
+  if (raw === undefined || raw === '') {
+    return undefined;
+  }
+  const num = Number(raw);
+  if (Number.isNaN(num)) {
+    throw new BadRequestError(`${fieldName} must be a valid number`);
+  }
+  return num;
+}
+
+export function createEventRouter(
+  eventService: EventService,
+  authenticate: (req: AuthenticatedRequest, res: Response, next: NextFunction) => void,
+  requireAdmin: (req: AuthenticatedRequest, res: Response, next: NextFunction) => void
+): Router {
+  const router = Router();
+
+  // All event endpoints require authentication
+  router.use(authenticate);
+
+  router.get('/', (req: Request, res: Response) => {
+    const includePast = req.query.includePast === 'true';
+    const events = eventService.listEvents(includePast);
+    res.status(200).json({ events });
+  });
+
+  router.get('/search', (req: Request, res: Response) => {
+    const events = eventService.searchEvents({
+      name: typeof req.query.name === 'string' ? req.query.name : undefined,
+      venue: typeof req.query.venue === 'string' ? req.query.venue : undefined,
+      category: typeof req.query.category === 'string' ? req.query.category : undefined,
+      startDate: typeof req.query.startDate === 'string' ? req.query.startDate : undefined,
+      endDate: typeof req.query.endDate === 'string' ? req.query.endDate : undefined,
+      minPrice: parseOptionalNumber(req.query.minPrice, 'minPrice'),
+      maxPrice: parseOptionalNumber(req.query.maxPrice, 'maxPrice'),
+      includePast: req.query.includePast === 'true'
+    });
+    res.status(200).json({ events });
+  });
+
+  router.post('/', requireAdmin, (req: Request, res: Response) => {
+    const event = eventService.createEvent(req.body ?? {});
+    res.status(201).json({ event });
+  });
+
+  router.put('/:id', requireAdmin, (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    const event = eventService.updateEvent(id, req.body ?? {});
+    res.status(200).json({ event });
+  });
+
+  router.delete('/:id', requireAdmin, (req: Request, res: Response) => {
+    const id = String(req.params.id);
+    eventService.deleteEvent(id);
+    res.status(200).json({ message: 'Event deleted successfully' });
+  });
+
+  return router;
+}

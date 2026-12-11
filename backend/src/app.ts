@@ -6,7 +6,9 @@ import { createDatabase } from './db/database';
 import { createAuthMiddleware } from './middleware/authMiddleware';
 import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
+import { createEventRouter } from './routes/eventRoutes';
 import { AuthService } from './services/authService';
+import { EventService } from './services/eventService';
 
 export interface AppConfig {
   dbPath?: string;
@@ -17,6 +19,7 @@ export interface AppInstance {
   app: Express;
   db: DatabaseSync;
   authService: AuthService;
+  eventService: EventService;
   close: () => void;
 }
 
@@ -32,7 +35,8 @@ export function createApp(config: AppConfig = {}): AppInstance {
 
   const db = createDatabase(dbPath);
   const authService = new AuthService(db, jwtSecret);
-  const { authenticate } = createAuthMiddleware(authService);
+  const eventService = new EventService(db);
+  const { authenticate, requireAdmin } = createAuthMiddleware(authService);
 
   const app = express();
   app.use(cors());
@@ -43,6 +47,7 @@ export function createApp(config: AppConfig = {}): AppInstance {
   });
 
   app.use('/api/auth', createAuthRouter(authService, authenticate));
+  app.use('/api/events', createEventRouter(eventService, authenticate, requireAdmin));
 
   app.use(errorHandler);
 
@@ -50,6 +55,7 @@ export function createApp(config: AppConfig = {}): AppInstance {
     app,
     db,
     authService,
+    eventService,
     close: () => {
       db.close();
     }
