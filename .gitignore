@@ -1,0 +1,14 @@
+node_modules/
+dist/
+build/
+coverage/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+.env
+.env.local
+.DS_Store
+*.bundle
+_commit_msg.txt
