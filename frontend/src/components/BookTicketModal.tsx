@@ -175,15 +175,17 @@ export function BookTicketModal({
               maxTickets={maxSelectable}
               feeRate={0}
               flatPrice={event.ticketPrice}
+              availableSeatsCount={event.seatsAvailable}
+              eventSeed={event.eventCode}
               skipBuiltInModal={true}
-              liveSales={true}
+              liveSales={false}
               customEvent={{
                 kicker: `${event.category.toUpperCase()} · ${event.eventCode}`,
                 title: event.name,
                 venue: event.venue,
                 date: dateStr,
                 time: timeStr,
-                doors: `${event.seatsAvailable} total seats left`
+                doors: 'Instant E-Ticket'
               }}
               onCheckout={handleMapCheckout}
               className={theme === 'dark' ? 'dark shadow-2xl' : 'shadow-2xl'}

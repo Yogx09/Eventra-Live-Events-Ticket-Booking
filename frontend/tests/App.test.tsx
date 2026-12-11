@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { apiClient } from '../src/api/client';
 import { EventCard } from '../src/components/EventCard';
+import { BookTicketModal } from '../src/components/BookTicketModal';
 import { EventInsightsView } from '../src/components/EventInsightsView';
 import { MyBookingsView } from '../src/components/MyBookingsView';
 import type { BookingItem, EventItem, User } from '../src/types';
@@ -377,5 +378,45 @@ describe('EventInsightsView role views', () => {
     expect(screen.getByRole('heading', { name: /event insights/i })).toBeInTheDocument();
     expect(screen.getByText(/your active tickets/i)).toBeInTheDocument();
     expect(screen.queryByText(/restock attention queue/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('BookTicketModal 3D seat map synchronization', () => {
+  it('matches 3D map seat counts across all sections with event.seatsAvailable', async () => {
+    const user = userEvent.setup();
+    const limitedEvent: EventItem = {
+      ...upcomingEvent,
+      id: 'e-118',
+      eventCode: 'CON-2026-01',
+      seatsAvailable: 118
+    };
+
+    render(
+      <BookTicketModal
+        event={limitedEvent}
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/118 seats available/i)).toBeInTheDocument();
+    expect(screen.getByText('118 seats left')).toBeInTheDocument();
+
+    const tierNames = ['VIP Front', 'Floor', 'Lower Sideline', 'Lower Bowl', 'Upper Bowl'];
+    const tierCounts = tierNames.map((name) => {
+      const btn = screen.getByRole('button', { name: new RegExp(name, 'i') });
+      const match = btn.textContent?.match(/([\d,]+)\s+left/i);
+      return match ? Number(match[1].replace(/,/g, '')) : 0;
+    });
+
+    const sumOfTiers = tierCounts.reduce((acc, n) => acc + n, 0);
+    expect(sumOfTiers).toBe(118);
+    expect(tierCounts.every((n) => n > 0)).toBe(true);
+
+    // Best available still finds contiguous seats inside the synchronized inventory
+    await user.click(screen.getByRole('button', { name: /best available/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/found 2 together/i)).toBeInTheDocument();
+    });
   });
 });

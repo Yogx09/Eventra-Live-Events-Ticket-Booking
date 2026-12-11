@@ -42,6 +42,10 @@ export type VenueTicketingProps = {
   feeRate?: number;
   /** Simulate other buyers taking seats in real time. */
   liveSales?: boolean;
+  /** Cap & synchronize open seats on the 3D map to match real event inventory. */
+  availableSeatsCount?: number;
+  /** Stable seed (e.g. event ID or code) for deterministic seat placement across stands. */
+  eventSeed?: string;
   /** Optional real event metadata to display in the panel & tickets. */
   customEvent?: VenueEventDetails;
   /** Optional flat ticket price matching backend per-ticket pricing. */
@@ -286,6 +290,7 @@ type Venue = {
   yaw: number;
   pitch: number;
   T: number[];
+  availSyncKey?: string;
 };
 
 type BowlTier = { d0: number; rows: number; rd: number; rise: number; z0: number; n: number; prefix: number; pitch: number; upper: boolean; frontZ: number };
@@ -592,6 +597,112 @@ function buildVenue(mode: VenueMode): Venue {
   return { mode, geo, seats, sections, sold, sel: new Uint8Array(seats.length), R, look, yaw, pitch, T: T0 };
 }
 
+/**
+ * Synchronize open seats on the 3D venue mesh with the authoritative backend inventory count,
+ * distributing open seats deterministically in small selectable clusters across all tiers/sections.
+ */
+function syncVenueAvailability(v: Venue, targetCount: number, seedKey: string) {
+  const totalSeats = v.seats.length;
+  const target = Math.max(0, Math.min(totalSeats, Math.floor(targetCount)));
+  v.sold.fill(1);
+  if (target === 0) return;
+  if (target >= totalSeats) {
+    v.sold.fill(0);
+    return;
+  }
+
+  const tierCount = 5;
+  const tierCap = [0, 0, 0, 0, 0];
+  for (let i = 0; i < totalSeats; i++) tierCap[v.seats[i].tier]++;
+
+  const tierRuns: [number, number][][] = [[], [], [], [], []];
+  for (const S of v.sections) {
+    for (const [a, b] of S.rows) {
+      let runStart = a;
+      for (let i = a + 1; i <= b; i++) {
+        if (i === b || v.seats[i].tier !== v.seats[runStart].tier) {
+          tierRuns[v.seats[runStart].tier].push([runStart, i]);
+          runStart = i;
+        }
+      }
+    }
+  }
+
+  const weights = [0.1, 0.16, 0.24, 0.25, 0.25];
+  let activeWeight = 0;
+  for (let t = 0; t < tierCount; t++) {
+    if (tierCap[t] > 0) activeWeight += weights[t];
+  }
+
+  const tierTarget = [0, 0, 0, 0, 0];
+  let allocated = 0;
+  for (let t = 0; t < tierCount; t++) {
+    if (tierCap[t] <= 0 || activeWeight <= 0) continue;
+    const exact = (target * weights[t]) / activeWeight;
+    const floored = Math.min(tierCap[t], Math.floor(exact));
+    tierTarget[t] = floored;
+    allocated += floored;
+  }
+
+  let rem = target - allocated;
+  const order = [0, 1, 2, 3, 4].sort((a, b) => {
+    const fa = tierCap[a] > 0 ? (target * weights[a]) / activeWeight - tierTarget[a] : -1;
+    const fb = tierCap[b] > 0 ? (target * weights[b]) / activeWeight - tierTarget[b] : -1;
+    return fb - fa;
+  });
+  let guard = 0;
+  while (rem > 0 && guard < target + tierCount) {
+    let progressed = false;
+    for (const t of order) {
+      if (rem <= 0) break;
+      if (tierTarget[t] < tierCap[t]) {
+        tierTarget[t]++;
+        rem--;
+        progressed = true;
+      }
+    }
+    if (!progressed) break;
+    guard++;
+  }
+
+  const rand = rng(hashStr(`${v.mode}-${seedKey}`));
+  for (let t = 0; t < tierCount; t++) {
+    let need = tierTarget[t];
+    if (need <= 0) continue;
+    const runs = tierRuns[t].slice();
+    for (let i = runs.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = runs[i];
+      runs[i] = runs[j];
+      runs[j] = tmp;
+    }
+
+    for (let rIdx = 0; rIdx < runs.length && need > 0; rIdx++) {
+      const [a, b] = runs[rIdx];
+      const len = b - a;
+      const clusterMax = target >= 16 ? 4 : target >= 6 ? 2 : 1;
+      const cluster = Math.min(need, len, 1 + Math.floor(rand() * clusterMax));
+      const start = a + Math.floor(rand() * Math.max(1, len - cluster + 1));
+      for (let s = start; s < start + cluster && need > 0; s++) {
+        if (v.sold[s] === 1) {
+          v.sold[s] = 0;
+          need--;
+        }
+      }
+    }
+
+    for (let rIdx = 0; rIdx < runs.length && need > 0; rIdx++) {
+      const [a, b] = runs[rIdx];
+      for (let s = a; s < b && need > 0; s++) {
+        if (v.sold[s] === 1) {
+          v.sold[s] = 0;
+          need--;
+        }
+      }
+    }
+  }
+}
+
 /* ── camera + renderer ─────────────────────────────────────────────────── */
 
 type Cam = { C: number[]; r: number[]; u: number[]; f: number[]; F: number; cx: number; cy: number };
@@ -802,6 +913,8 @@ export function VenueTicketing({
   holdMinutes = 10,
   feeRate = 0.11,
   liveSales = true,
+  availableSeatsCount,
+  eventSeed = "default",
   customEvent,
   flatPrice,
   skipBuiltInModal = false,
@@ -815,8 +928,21 @@ export function VenueTicketing({
   const cvRef = React.useRef(null as HTMLCanvasElement | null);
   const pvRef = React.useRef(null as HTMLCanvasElement | null);
 
+  const desiredSyncKey =
+    availableSeatsCount !== undefined
+      ? `${Math.max(0, Math.floor(availableSeatsCount))}:${eventSeed}`
+      : "";
+
   const venues = React.useRef({} as { [k: string]: Venue });
-  const getVenue = (m: VenueMode) => venues.current[m] || (venues.current[m] = buildVenue(m));
+  const getVenue = (m: VenueMode) => {
+    const v = venues.current[m] || (venues.current[m] = buildVenue(m));
+    if (desiredSyncKey && v.availSyncKey !== desiredSyncKey) {
+      syncVenueAvailability(v, availableSeatsCount!, eventSeed);
+      v.availSyncKey = desiredSyncKey;
+      v.sel.fill(0);
+    }
+    return v;
+  };
 
   const [mode, setModeState] = React.useState(defaultMode as VenueMode);
   const V = getVenue(mode);
@@ -883,6 +1009,13 @@ export function VenueTicketing({
   React.useEffect(() => {
     dirty.current = true;
   }, [dark, mask, sel, ver, mode]);
+
+  React.useEffect(() => {
+    if (!desiredSyncKey) return;
+    setSel((prev) => (prev.length ? [] : prev));
+    dirty.current = true;
+    setVer((x) => x + 1);
+  }, [desiredSyncKey]);
 
   const fitCam = React.useCallback((v: Venue): CamState => {
     const { W, H, F } = size.current;
@@ -1377,12 +1510,12 @@ export function VenueTicketing({
     let best = null as null | number[];
     let bs = Infinity;
     v.sections.forEach((S) => {
-      if (mask && !(mask & (1 << S.tier))) return;
       S.rows.forEach(([a, b], k) => {
         const mid = (a + b - 1) / 2;
         let run = 0;
         for (let i = a; i < b; i++) {
-          run = v.sold[i] ? 0 : run + 1;
+          const ok = !v.sold[i] && (!mask || !!(mask & (1 << v.seats[i].tier)));
+          run = ok ? run + 1 : 0;
           if (run >= qty) {
             const st = i - qty + 1;
             const sc2 = S.q * 10 + Math.abs(k - S.ideal) * 1.6 + Math.abs((st + i) / 2 - mid) * 0.22;
@@ -1622,7 +1755,11 @@ export function VenueTicketing({
               <div className="mt-2.5 flex flex-wrap gap-1.5 whitespace-nowrap text-[11px]" style={{ color: "var(--tx3)" }}>
                 <span className="rounded-[7px] border px-2 py-0.5" style={{ borderColor: "var(--bd)" }}>{ev.doors}</span>
                 <span className="rounded-[7px] border px-2 py-0.5 font-mono tabular-nums" style={{ borderColor: "var(--bd)" }}>{viewing} viewing</span>
-                <span className="rounded-[7px] border px-2 py-0.5 font-mono tabular-nums" style={{ borderColor: "var(--bd)" }}>{totalAvail.toLocaleString()} map seats</span>
+                <span className="rounded-[7px] border px-2 py-0.5 font-mono tabular-nums" style={{ borderColor: "var(--bd)" }}>
+                  {availableSeatsCount !== undefined
+                    ? `${totalAvail.toLocaleString()} seats left`
+                    : `${totalAvail.toLocaleString()} map seats`}
+                </span>
               </div>
             </div>
 
