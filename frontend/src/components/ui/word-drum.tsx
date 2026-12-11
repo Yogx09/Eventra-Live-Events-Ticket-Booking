@@ -20,6 +20,10 @@ type Props = {
   className?: string;
   /** Optional height utility override (defaults to `h-svh`). */
   heightClass?: string;
+  /** Optional auto-advance interval in milliseconds (0 disables auto-scroll). */
+  autoPlayMs?: number;
+  /** Externally pause auto-scroll (e.g., while a modal is open). */
+  pauseAutoPlay?: boolean;
   /** Optional label shown top-left inside the hero. */
   eyebrow?: string;
   /** Optional action callback triggered for the currently centered item. */
@@ -45,6 +49,8 @@ export function WordDrum({
   spacing = 20,
   className = "",
   heightClass = "h-svh",
+  autoPlayMs = 0,
+  pauseAutoPlay = false,
   eyebrow,
   onItemAction,
   exploreLabel,
@@ -63,12 +69,29 @@ export function WordDrum({
   });
   const [active, setActive] = useState(0);
   const [dir, setDir] = useState(1);
+  const [hovered, setHovered] = useState(false);
   const nav = useRef<{ step: (d: number) => void; to: (i: number) => void }>({
     step: () => {},
     to: () => {},
   });
   const n = items.length;
   const safeActive = n > 0 ? mod(active, n) : 0;
+
+  useEffect(() => {
+    if (!autoPlayMs || autoPlayMs <= 0 || n < 2 || hovered || pauseAutoPlay) {
+      return;
+    }
+    const reduced =
+      typeof window !== "undefined" && typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        : false;
+    if (reduced) return;
+
+    const timer = window.setInterval(() => {
+      nav.current.step(1);
+    }, autoPlayMs);
+    return () => window.clearInterval(timer);
+  }, [autoPlayMs, n, hovered, pauseAutoPlay, safeActive]);
 
   useEffect(() => {
     if (n === 0) return;
@@ -480,6 +503,8 @@ export function WordDrum({
       tabIndex={0}
       aria-roledescription="carousel"
       aria-label="Featured events. Use the arrow keys to turn the drum."
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
       className={`relative ${heightClass} cursor-grab touch-none overflow-hidden bg-slate-950 text-white select-none active:cursor-grabbing group/slider focus-visible:outline-none ${className}`}
     >
       <div className="absolute inset-0 isolate z-0 overflow-hidden bg-gradient-to-br from-indigo-950 via-slate-950 to-slate-900 [contain:strict]">
@@ -508,13 +533,13 @@ export function WordDrum({
       </div>
       <div
         aria-hidden="true"
-        className="absolute inset-0 z-[100] bg-[radial-gradient(55%_26%_at_100%_52%,rgba(0,0,0,0.68),rgba(0,0,0,0)_100%),linear-gradient(90deg,rgba(2,6,23,0.82),rgba(2,6,23,0.38)_70%),linear-gradient(0deg,rgba(2,6,23,0.85),rgba(2,6,23,0)_45%)]"
+        className="absolute inset-0 z-[100] bg-[radial-gradient(60%_50%_at_80%_45%,rgba(15,23,42,0.22),rgba(2,6,23,0.72)_100%),linear-gradient(90deg,rgba(2,6,23,0.86),rgba(2,6,23,0.34)_65%,rgba(2,6,23,0.52)),linear-gradient(0deg,rgba(2,6,23,0.82),rgba(2,6,23,0)_45%)]"
       />
 
       {eyebrow && (
-        <div className="pointer-events-none absolute top-[max(3.5vh,1.25rem)] left-[5vw] z-[103] flex items-center gap-2.5">
+        <div className="pointer-events-none absolute top-5 left-6 z-[103] flex items-center gap-2.5 sm:top-6 sm:left-8">
           <span className="inline-block h-2 w-2 rounded-full bg-indigo-400 shadow-[0_0_12px_rgba(129,140,248,0.9)]" />
-          <span className="text-xs font-semibold uppercase tracking-[0.22em] text-indigo-200/90">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-indigo-200/95">
             {eyebrow}
           </span>
         </div>
@@ -522,12 +547,12 @@ export function WordDrum({
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-[5vw] top-1/2 z-[101] h-[1.3em] -translate-y-1/2 border-y border-white/30 text-[clamp(2rem,5.2vw,4.75rem)]"
+        className="pointer-events-none absolute inset-x-6 top-1/2 z-[101] h-[1.35em] -translate-y-1/2 border-y border-white/25 text-[clamp(1.75rem,3.6vw,3.35rem)] sm:inset-x-8"
       />
       <div className="absolute inset-0 z-[102] [perspective:1100px]">
         <div
           ref={drum}
-          className="absolute top-1/2 left-[5vw] text-[clamp(2rem,5.2vw,4.75rem)] leading-none font-semibold tracking-[-0.04em] [transform-style:preserve-3d]"
+          className="absolute top-1/2 left-6 text-[clamp(1.75rem,3.6vw,3.35rem)] leading-none font-semibold tracking-[-0.035em] [transform-style:preserve-3d] sm:left-8"
         >
           {items.map((it, i) => (
             <button
@@ -536,7 +561,7 @@ export function WordDrum({
               tabIndex={-1}
               onClick={() => nav.current.to(i)}
               aria-hidden="true"
-              className="absolute top-0 left-0 max-w-[66vw] origin-center cursor-pointer truncate whitespace-nowrap text-white [backface-visibility:hidden] focus-visible:outline-none"
+              className="absolute top-0 left-0 max-w-[54vw] origin-center cursor-pointer truncate whitespace-nowrap text-white [backface-visibility:hidden] focus-visible:outline-none lg:max-w-[560px]"
               style={{ transform: "translateY(-50%)" }}
             >
               {it.title}
@@ -545,35 +570,39 @@ export function WordDrum({
         </div>
       </div>
 
-      <p className="pointer-events-none absolute top-[max(3.5vh,1.25rem)] right-[5vw] z-[103] text-[13px] font-medium opacity-75">
-        <span className="[@media(pointer:coarse)]:hidden">Drag or press ↑↓</span>
+      <p className="pointer-events-none absolute top-5 right-6 z-[103] text-xs font-medium text-slate-200/80 sm:top-6 sm:right-8">
+        <span className="[@media(pointer:coarse)]:hidden">
+          {autoPlayMs > 0 ? (hovered ? "Paused · drag or ↑↓" : "Auto-playing · hover to pause") : "Drag or press ↑↓"}
+        </span>
         <span className="hidden [@media(pointer:coarse)]:inline">Swipe</span>
       </p>
 
-      <div className="pointer-events-none absolute bottom-[calc(max(4vh,1.25rem)+4rem)] left-[5vw] z-[103] md:top-1/2 md:right-[5vw] md:bottom-auto md:left-auto md:-translate-y-1/2">
-        <p
-          aria-live="polite"
-          className="max-w-[20rem] py-[0.1em] text-[14px] leading-[21px] text-slate-200 [clip-path:inset(0_-0.3em)] md:text-right md:text-[15px]"
-        >
-          <span className="sr-only">
-            {safeActive + 1} of {n}: {item.title}.{" "}
-          </span>
-          <span
-            key={safeActive}
-            className="inline-block animate-[drum-in_0.9s_cubic-bezier(0.22,1,0.36,1)_0.08s_both]"
-            style={{ ["--dir" as string]: dir }}
+      <div className="pointer-events-none absolute bottom-20 left-6 z-[103] sm:left-8 md:top-1/2 md:right-8 md:bottom-auto md:left-auto md:-translate-y-1/2">
+        <div className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 backdrop-blur-md">
+          <p
+            aria-live="polite"
+            className="max-w-[18.5rem] py-[0.05em] text-[13px] leading-[20px] text-slate-100 [clip-path:inset(0_-0.3em)] md:text-right md:text-[14px]"
           >
-            {item.badge && (
-              <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.18em] text-indigo-300">
-                {item.badge}
-              </span>
-            )}
-            {item.caption}
-          </span>
-        </p>
+            <span className="sr-only">
+              {safeActive + 1} of {n}: {item.title}.{" "}
+            </span>
+            <span
+              key={safeActive}
+              className="inline-block animate-[drum-in_0.9s_cubic-bezier(0.22,1,0.36,1)_0.08s_both]"
+              style={{ ["--dir" as string]: dir }}
+            >
+              {item.badge && (
+                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-300">
+                  {item.badge}
+                </span>
+              )}
+              {item.caption}
+            </span>
+          </p>
+        </div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[103] flex flex-wrap items-center justify-between gap-4 px-[5vw] pb-[max(4vh,1.25rem)]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[103] flex flex-wrap items-center justify-between gap-4 px-6 pb-5 sm:px-8 sm:pb-6">
         <div className="pointer-events-auto flex flex-wrap items-center gap-3">
           {onItemAction && (
             <button

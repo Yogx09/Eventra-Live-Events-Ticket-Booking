@@ -4,31 +4,32 @@ import { formatEventDate } from './EventCard';
 
 interface EventShowcaseHeroProps {
   events: EventItem[];
+  pauseAutoPlay?: boolean;
   onBookEvent: (event: EventItem) => void;
   onExploreCatalog: () => void;
 }
 
 const CATEGORY_PHOTOS: Record<string, string[]> = {
   concert: [
-    'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&q=80',
-    'https://images.unsplash.com/photo-1762158008312-8cd771498227?auto=format&fit=crop&w=1600&q=80'
+    'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&h=900&q=85',
+    'https://images.unsplash.com/photo-1762158008312-8cd771498227?auto=format&fit=crop&w=1600&h=900&q=85'
   ],
   conference: [
-    'https://images.unsplash.com/photo-1582192730841-2a682d7375f9?auto=format&fit=crop&w=1600&q=80',
-    'https://images.unsplash.com/photo-1582192493926-93f4847e1323?auto=format&fit=crop&w=1600&q=80'
+    'https://images.unsplash.com/photo-1582192730841-2a682d7375f9?auto=format&fit=crop&w=1600&h=900&q=85',
+    'https://images.unsplash.com/photo-1582192493926-93f4847e1323?auto=format&fit=crop&w=1600&h=900&q=85'
   ],
   sports: [
-    'https://images.unsplash.com/photo-1549333580-4cb2c5c8e421?auto=format&fit=crop&w=1600&q=80',
-    'https://images.unsplash.com/photo-1608154119029-53f3c6ad12e4?auto=format&fit=crop&w=1600&q=80'
+    'https://images.unsplash.com/photo-1549333580-4cb2c5c8e421?auto=format&fit=crop&w=1600&h=900&q=85',
+    'https://images.unsplash.com/photo-1608154119029-53f3c6ad12e4?auto=format&fit=crop&w=1600&h=900&q=85'
   ],
   theatre: [
-    'https://images.unsplash.com/photo-1562329265-95a6d7a83440?auto=format&fit=crop&w=1600&q=80'
+    'https://images.unsplash.com/photo-1562329265-95a6d7a83440?auto=format&fit=crop&w=1600&h=900&q=85'
   ],
   festival: [
-    'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&q=80'
+    'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&h=900&q=85'
   ],
   workshop: [
-    'https://images.unsplash.com/photo-1582192493926-93f4847e1323?auto=format&fit=crop&w=1600&q=80'
+    'https://images.unsplash.com/photo-1582192493926-93f4847e1323?auto=format&fit=crop&w=1600&h=900&q=85'
   ]
 };
 
@@ -90,6 +91,7 @@ function compactDrumTitle(name: string): string {
 
 export function EventShowcaseHero({
   events,
+  pauseAutoPlay = false,
   onBookEvent,
   onExploreCatalog
 }: EventShowcaseHeroProps) {
@@ -130,14 +132,19 @@ export function EventShowcaseHero({
   }
 
   return (
-    <WordDrum
-      items={items}
-      spacing={22}
-      heightClass="h-[74svh] min-h-[500px] max-h-[720px]"
-      eyebrow="EventHub · Featured Live Lineup"
-      onItemAction={handleAction}
-      exploreLabel="Browse Full Catalog ↓"
-      onExplore={onExploreCatalog}
-    />
+    <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+      <WordDrum
+        items={items}
+        spacing={24}
+        autoPlayMs={2000}
+        pauseAutoPlay={pauseAutoPlay}
+        heightClass="h-[460px] sm:h-[500px] lg:h-[540px]"
+        className="rounded-3xl border border-slate-800/90 shadow-2xl shadow-indigo-950/50"
+        eyebrow="EventHub · Featured Live Lineup"
+        onItemAction={handleAction}
+        exploreLabel="Browse Full Catalog ↓"
+        onExplore={onExploreCatalog}
+      />
+    </div>
   );
 }

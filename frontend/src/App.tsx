@@ -3,7 +3,7 @@ import { CalendarX2, CheckCircle2, Info, X } from 'lucide-react';
 import { apiClient, ApiError } from './api/client';
 import { AddSeatsModal } from './components/AddSeatsModal';
 import { AuthView } from './components/AuthView';
-import { BookTicketModal } from './components/BookTicketModal';
+import { BookTicketModal, type SelectedSeatsInfo } from './components/BookTicketModal';
 import { EventCard } from './components/EventCard';
 import { EventFilters } from './components/EventFilters';
 import { EventFormModal } from './components/EventFormModal';
@@ -58,7 +58,10 @@ export function App() {
   const [loadingBookings, setLoadingBookings] = useState(false);
 
   const [bookingTarget, setBookingTarget] = useState<EventItem | null>(null);
-  const [ticketModalBooking, setTicketModalBooking] = useState<BookingItem | null>(null);
+  const [ticketModalData, setTicketModalData] = useState<{
+    booking: BookingItem;
+    seats?: SelectedSeatsInfo;
+  } | null>(null);
   const [editingEvent, setEditingEvent] = useState<EventItem | null>(null);
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [addSeatsTarget, setAddSeatsTarget] = useState<EventItem | null>(null);
@@ -168,23 +171,30 @@ export function App() {
     setUser(nextUser);
   }
 
-  async function handleBookTickets(eventId: string, tickets: number) {
+  async function handleBookTickets(
+    eventId: string,
+    tickets: number,
+    seats?: SelectedSeatsInfo
+  ) {
     if (!token) return;
     const res = await apiClient.bookTickets(token, eventId, tickets);
     setEvents((prev) => prev.map((e) => (e.id === eventId ? res.event : e)));
     setHeroEvents((prev) => prev.map((e) => (e.id === eventId ? res.event : e)));
     showToast('success', `Booked ${tickets} ticket(s) for ${res.event.name}!`);
-    setTicketModalBooking({
-      ...res.booking,
-      event: {
-        id: res.event.id,
-        eventCode: res.event.eventCode,
-        name: res.event.name,
-        venue: res.event.venue,
-        category: res.event.category,
-        dateTime: res.event.dateTime,
-        ticketPrice: res.event.ticketPrice
-      }
+    setTicketModalData({
+      booking: {
+        ...res.booking,
+        event: {
+          id: res.event.id,
+          eventCode: res.event.eventCode,
+          name: res.event.name,
+          venue: res.event.venue,
+          category: res.event.category,
+          dateTime: res.event.dateTime,
+          ticketPrice: res.event.ticketPrice
+        }
+      },
+      seats
     });
     if (activeTab === 'bookings') {
       void fetchBookings();
@@ -296,6 +306,9 @@ export function App() {
       {activeTab === 'events' && (
         <EventShowcaseHero
           events={heroEvents.length > 0 ? heroEvents : events}
+          pauseAutoPlay={Boolean(
+            bookingTarget || ticketModalData || creatingEvent || editingEvent || addSeatsTarget
+          )}
           onBookEvent={setBookingTarget}
           onExploreCatalog={() => {
             document.getElementById('events-catalog')?.scrollIntoView({ behavior: 'smooth' });
@@ -371,7 +384,7 @@ export function App() {
               bookings={bookings}
               loading={loadingBookings}
               onCancelBooking={handleCancelBooking}
-              onViewTicket={setTicketModalBooking}
+              onViewTicket={(booking) => setTicketModalData({ booking })}
               onBrowseEvents={() => setActiveTab('events')}
             />
           </div>
@@ -409,11 +422,12 @@ export function App() {
         />
       )}
 
-      {ticketModalBooking && (
+      {ticketModalData && (
         <EventTicketModal
-          booking={ticketModalBooking}
+          booking={ticketModalData.booking}
+          selectedSeats={ticketModalData.seats}
           user={user}
-          onClose={() => setTicketModalBooking(null)}
+          onClose={() => setTicketModalData(null)}
         />
       )}
     </div>

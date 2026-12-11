@@ -274,6 +274,12 @@ describe('App end-to-end user flow', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /book tickets/i }));
+
+    // Verify 3D Seat Map tab is active with Best available & venue options, then test Quick Quantity
+    expect(screen.getByRole('tab', { name: /3d seat map/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /best available/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: /quick quantity/i }));
     await user.click(screen.getByRole('button', { name: /increase tickets/i }));
     expect(screen.getByText('$100.00')).toBeInTheDocument();
 

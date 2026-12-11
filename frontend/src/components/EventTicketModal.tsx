@@ -1,10 +1,12 @@
 import { Sparkles, X } from 'lucide-react';
 import LunarBoardingPass from '@/components/ui/lunar-boarding-pass';
+import type { SelectedSeatsInfo } from './BookTicketModal';
 import type { BookingItem, User } from '../types';
 
 interface EventTicketModalProps {
   booking: BookingItem;
   user: User;
+  selectedSeats?: SelectedSeatsInfo;
   onClose: () => void;
 }
 
@@ -77,11 +79,18 @@ function shortCategory(category: string): string {
   return map[category.toLowerCase()] ?? category.slice(0, 5).toUpperCase();
 }
 
-export function EventTicketModal({ booking, user, onClose }: EventTicketModalProps) {
+export function EventTicketModal({ booking, user, selectedSeats, onClose }: EventTicketModalProps) {
   const isCancelled = booking.status === 'cancelled';
   const palette = CATEGORY_PALETTE[booking.event.category.toLowerCase()] ?? CATEGORY_PALETTE.concert;
   const shortRef = booking.id.slice(0, 8).toUpperCase();
   const qtyCode = String(booking.tickets).padStart(2, '0');
+  const firstSeat = selectedSeats?.[0];
+  const seatSummary = selectedSeats?.length
+    ? `${firstSeat!.section}·${firstSeat!.row}${firstSeat!.seat}`
+    : qtyCode;
+  const seatNote = selectedSeats?.length
+    ? `SEC ${firstSeat!.section} · ROW ${firstSeat!.row} · ${selectedSeats.map((s) => s.seat).join(',')}`
+    : `${booking.tickets} TIX · $${booking.totalPrice.toFixed(2)}`;
 
   return (
     <div
@@ -128,10 +137,7 @@ export function EventTicketModal({ booking, user, onClose }: EventTicketModalPro
             }
             eyebrow={'EventHub Official\nLive Access Pass'}
             words={[booking.event.category.toUpperCase(), `$${booking.totalPrice.toFixed(0)}`]}
-            notes={[
-              `CODE ${booking.event.eventCode}`,
-              `${booking.tickets} TIX · $${booking.totalPrice.toFixed(2)}`
-            ]}
+            notes={[`CODE ${booking.event.eventCode}`, seatNote]}
             passenger={user.name}
             from="HUB"
             to={shortCategory(booking.event.category)}
@@ -139,7 +145,7 @@ export function EventTicketModal({ booking, user, onClose }: EventTicketModalPro
             dateCode={formatCompactCodeDate(booking.event.dateTime)}
             gate={isCancelled ? 'NO' : 'OK'}
             group={booking.tickets > 1 ? 'VIP' : 'GA'}
-            seat={qtyCode}
+            seat={seatSummary}
             boardingTime={formatShowTime(booking.event.dateTime)}
             site={booking.event.venue}
             siteMeta={`PAID $${booking.totalPrice.toFixed(2)} · $${booking.event.ticketPrice.toFixed(2)} EA`}
