@@ -26,7 +26,7 @@ describe('Events API (/api/events)', () => {
     app = instance.app;
     closeDb = instance.close;
 
-    instance.authService.ensureUserWithRole('Admin User', 'admin@test.com', 'AdminPass123!', 'admin');
+    await instance.authService.ensureUserWithRole('Admin User', 'admin@test.com', 'AdminPass123!', 'admin');
     const adminLogin = await request(app).post('/api/auth/login').send({
       email: 'admin@test.com',
       password: 'AdminPass123!'

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import type { DatabaseSync } from 'node:sqlite';
+import type { DbClient } from '../db/database';
 import type { AuthTokenPayload, PublicUser, UserRole } from '../types/models';
 import {
   BadRequestError,
@@ -37,17 +37,17 @@ export interface AuthResult {
 }
 
 export class AuthService {
-  private readonly db: DatabaseSync;
+  private readonly db: DbClient;
   private readonly jwtSecret: string;
   private readonly saltRounds: number;
 
-  constructor(db: DatabaseSync, jwtSecret: string, saltRounds = 10) {
+  constructor(db: DbClient, jwtSecret: string, saltRounds = 10) {
     this.db = db;
     this.jwtSecret = jwtSecret;
     this.saltRounds = saltRounds;
   }
 
-  public register(input: RegisterInput): AuthResult {
+  public async register(input: RegisterInput): Promise<AuthResult> {
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
     const password = typeof input.password === 'string' ? input.password : '';
@@ -62,9 +62,10 @@ export class AuthService {
       throw new BadRequestError('Password must be at least 6 characters long');
     }
 
-    const existing = this.db
-      .prepare('SELECT id FROM users WHERE email = ?')
-      .get(email);
+    const existing = await this.db.get<{ id: string }>(
+      'SELECT id FROM users WHERE email = ?',
+      [email]
+    );
     if (existing) {
       throw new ConflictError('An account with this email already exists');
     }
@@ -74,19 +75,18 @@ export class AuthService {
     const createdAt = new Date().toISOString();
     const role: UserRole = 'user';
 
-    this.db
-      .prepare(
-        `INSERT INTO users (id, name, email, password_hash, role, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .run(id, name, email, passwordHash, role, createdAt);
+    await this.db.run(
+      `INSERT INTO users (id, name, email, password_hash, role, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, name, email, passwordHash, role, createdAt]
+    );
 
     const user: PublicUser = { id, name, email, role, createdAt };
     const token = this.signToken(user);
     return { token, user };
   }
 
-  public login(input: LoginInput): AuthResult {
+  public async login(input: LoginInput): Promise<AuthResult> {
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
     const password = typeof input.password === 'string' ? input.password : '';
 
@@ -94,11 +94,10 @@ export class AuthService {
       throw new BadRequestError('Email and password are required');
     }
 
-    const row = this.db
-      .prepare(
-        'SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?'
-      )
-      .get(email) as UserRow | undefined;
+    const row = await this.db.get<UserRow>(
+      'SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?',
+      [email]
+    );
 
     if (!row || !bcrypt.compareSync(password, row.password_hash)) {
       throw new UnauthorizedError('Invalid email or password');
@@ -109,10 +108,11 @@ export class AuthService {
     return { token, user };
   }
 
-  public getUserById(userId: string): PublicUser | null {
-    const row = this.db
-      .prepare('SELECT id, name, email, password_hash, role, created_at FROM users WHERE id = ?')
-      .get(userId) as UserRow | undefined;
+  public async getUserById(userId: string): Promise<PublicUser | null> {
+    const row = await this.db.get<UserRow>(
+      'SELECT id, name, email, password_hash, role, created_at FROM users WHERE id = ?',
+      [userId]
+    );
 
     return row ? this.toPublicUser(row) : null;
   }
@@ -134,11 +134,17 @@ export class AuthService {
     }
   }
 
-  public ensureUserWithRole(name: string, email: string, password: string, role: UserRole): PublicUser {
+  public async ensureUserWithRole(
+    name: string,
+    email: string,
+    password: string,
+    role: UserRole
+  ): Promise<PublicUser> {
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = this.db
-      .prepare('SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?')
-      .get(normalizedEmail) as UserRow | undefined;
+    const existing = await this.db.get<UserRow>(
+      'SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?',
+      [normalizedEmail]
+    );
 
     if (existing) {
       return this.toPublicUser(existing);
@@ -148,14 +154,19 @@ export class AuthService {
     const passwordHash = bcrypt.hashSync(password, this.saltRounds);
     const createdAt = new Date().toISOString();
 
-    this.db
-      .prepare(
-        `INSERT INTO users (id, name, email, password_hash, role, created_at)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .run(id, name.trim(), normalizedEmail, passwordHash, role, createdAt);
+    await this.db.run(
+      `INSERT OR IGNORE INTO users (id, name, email, password_hash, role, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [id, name.trim(), normalizedEmail, passwordHash, role, createdAt]
+    );
 
-    return { id, name: name.trim(), email: normalizedEmail, role, createdAt };
+    const resolved = await this.db.get<UserRow>(
+      'SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = ?',
+      [normalizedEmail]
+    );
+    return resolved
+      ? this.toPublicUser(resolved)
+      : { id, name: name.trim(), email: normalizedEmail, role, createdAt };
   }
 
   private signToken(user: PublicUser): string {

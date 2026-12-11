@@ -118,28 +118,36 @@ npm run dev
 ```
 Open `http://127.0.0.1:5173` (or `http://localhost:5173`) in your browser. Vite proxies `/api/*` requests directly to `http://localhost:4000`.
 
-### Production Build
+### Production Build & Vercel + Turso Deployment
 ```bash
 cd backend && npm run build && npm start
 cd frontend && npm run build
 ```
+
+#### Deploying Free on Vercel + Turso (Cloud SQLite)
+1. Create a free database on **Turso** (`turso.tech`) and copy your `TURSO_DATABASE_URL` (`libsql://...`) and `TURSO_AUTH_TOKEN`.
+2. Import this GitHub repository into **Vercel** (`Root Directory`: `.`, `vercel.json` automatically builds `frontend/dist` and routes `/api/*` to `api/index.ts`).
+3. Add these Environment Variables in Vercel Project Settings and deploy:
+   - `TURSO_DATABASE_URL`
+   - `TURSO_AUTH_TOKEN`
+   - `JWT_SECRET` (any long random string)
 
 ---
 
 ## Test Report
 
 ### Backend Suite (`cd backend && npm run test:coverage`)
-All **4 test files / 28 tests** pass against isolated file-backed SQLite databases:
+All **4 test files / 29 tests** pass against isolated file-backed SQLite and libSQL/Turso databases:
 - `tests/auth.test.ts` — **10 passed**: registration, case-insensitive duplicate email conflict, input validation, role hardening, login, JWT verification.
 - `tests/events.test.ts` — **8 passed**: 401/403 access control, admin CRUD, unique `eventCode` enforcement, validation, chronological upcoming listing, multi-criteria search (`name`, `venue`, `category`, price range, date range).
 - `tests/bookings.test.ts` — **8 passed**: atomic ticket booking, frozen `totalPrice` at booking time, invalid ticket rejection without mutating seats, past-event rejection, admin `add-seats`, owner-only pre-event cancellation, seat restoration, double-cancel rejection.
-- `tests/persistence.test.ts` — **2 passed**: disk persistence across separate app restarts and idempotent seeding.
+- `tests/persistence.test.ts` — **3 passed**: disk persistence across separate app restarts, idempotent seeding, and `@libsql/client` Turso serverless mode (`autoSeed`, atomic booking & cancellation).
 
 **Backend Coverage Summary (V8):**
-- Statements: **93.5%**
-- Branches: **83.01%**
-- Functions: **100%**
-- Lines: **93.5%**
+- Statements: **93.12%**
+- Branches: **84.19%**
+- Functions: **96.15%**
+- Lines: **93.12%**
 
 ### Frontend Suite (`cd frontend && npm test`)
 All **1 test file / 5 tests** pass via Vitest + React Testing Library + jsdom:

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { DbClient, DbQueryExecutor, SqlValue } from '../db/database';
 import type { EventRecord } from '../types/models';
 import {
   BadRequestError,
@@ -59,13 +59,13 @@ export interface SearchEventsQuery {
 }
 
 export class EventService {
-  private readonly db: DatabaseSync;
+  private readonly db: DbClient;
 
-  constructor(db: DatabaseSync) {
+  constructor(db: DbClient) {
     this.db = db;
   }
 
-  public createEvent(input: CreateEventInput): EventRecord {
+  public async createEvent(input: CreateEventInput): Promise<EventRecord> {
     const eventCode = requireNonEmptyString(input.eventCode, 'eventCode');
     const name = requireNonEmptyString(input.name, 'name');
     const venue = requireNonEmptyString(input.venue, 'venue');
@@ -74,40 +74,37 @@ export class EventService {
     const ticketPrice = requireNonNegativePrice(input.ticketPrice, 'ticketPrice');
     const seatsAvailable = requireNonNegativeWholeNumber(input.seatsAvailable, 'seatsAvailable');
 
-    this.assertUniqueEventCode(eventCode);
+    await this.assertUniqueEventCode(eventCode);
 
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
 
-    this.db
-      .prepare(
-        `INSERT INTO events (
-          id, event_code, name, venue, category, date_time,
-          ticket_price, seats_available, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(id, eventCode, name, venue, category, dateTime, ticketPrice, seatsAvailable, now, now);
+    await this.db.run(
+      `INSERT INTO events (
+        id, event_code, name, venue, category, date_time,
+        ticket_price, seats_available, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [id, eventCode, name, venue, category, dateTime, ticketPrice, seatsAvailable, now, now]
+    );
 
     return this.getEventById(id);
   }
 
-  public listEvents(includePast = false): EventRecord[] {
+  public async listEvents(includePast = false): Promise<EventRecord[]> {
     const now = new Date().toISOString();
-    const sql = includePast
-      ? 'SELECT * FROM events ORDER BY date_time ASC'
-      : 'SELECT * FROM events WHERE date_time > ? ORDER BY date_time ASC';
-    const rows = (
-      includePast
-        ? this.db.prepare(sql).all()
-        : this.db.prepare(sql).all(now)
-    ) as unknown as EventRow[];
+    const rows = includePast
+      ? await this.db.all<EventRow>('SELECT * FROM events ORDER BY date_time ASC')
+      : await this.db.all<EventRow>(
+          'SELECT * FROM events WHERE date_time > ? ORDER BY date_time ASC',
+          [now]
+        );
 
     return rows.map((row) => this.toEventRecord(row));
   }
 
-  public searchEvents(query: SearchEventsQuery): EventRecord[] {
+  public async searchEvents(query: SearchEventsQuery): Promise<EventRecord[]> {
     const conditions: string[] = [];
-    const params: SQLInputValue[] = [];
+    const params: SqlValue[] = [];
 
     if (!query.includePast) {
       conditions.push('date_time > ?');
@@ -171,15 +168,16 @@ export class EventService {
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
     const sql = `SELECT * FROM events ${whereClause} ORDER BY date_time ASC`;
-    const rows = this.db.prepare(sql).all(...params) as unknown as EventRow[];
+    const rows = await this.db.all<EventRow>(sql, params);
 
     return rows.map((row) => this.toEventRecord(row));
   }
 
-  public getEventById(id: string): EventRecord {
-    const row = this.db
-      .prepare('SELECT * FROM events WHERE id = ?')
-      .get(id) as EventRow | undefined;
+  public async getEventById(
+    id: string,
+    executor: DbQueryExecutor = this.db
+  ): Promise<EventRecord> {
+    const row = await executor.get<EventRow>('SELECT * FROM events WHERE id = ?', [id]);
 
     if (!row) {
       throw new NotFoundError('Event not found');
@@ -187,8 +185,8 @@ export class EventService {
     return this.toEventRecord(row);
   }
 
-  public updateEvent(id: string, input: UpdateEventInput): EventRecord {
-    const existing = this.getEventById(id);
+  public async updateEvent(id: string, input: UpdateEventInput): Promise<EventRecord> {
+    const existing = await this.getEventById(id);
 
     const eventCode =
       input.eventCode !== undefined
@@ -219,17 +217,15 @@ export class EventService {
         ? requireNonNegativeWholeNumber(input.seatsAvailable, 'seatsAvailable')
         : existing.seatsAvailable;
 
-    this.assertUniqueEventCode(eventCode, id);
+    await this.assertUniqueEventCode(eventCode, id);
 
     const updatedAt = new Date().toISOString();
-    this.db
-      .prepare(
-        `UPDATE events
-         SET event_code = ?, name = ?, venue = ?, category = ?,
-             date_time = ?, ticket_price = ?, seats_available = ?, updated_at = ?
-         WHERE id = ?`
-      )
-      .run(
+    await this.db.run(
+      `UPDATE events
+       SET event_code = ?, name = ?, venue = ?, category = ?,
+           date_time = ?, ticket_price = ?, seats_available = ?, updated_at = ?
+       WHERE id = ?`,
+      [
         eventCode,
         name,
         venue,
@@ -239,26 +235,29 @@ export class EventService {
         seatsAvailable,
         updatedAt,
         id
-      );
+      ]
+    );
 
     return this.getEventById(id);
   }
 
-  public deleteEvent(id: string): void {
-    const result = this.db.prepare('DELETE FROM events WHERE id = ?').run(id);
-    if (Number(result.changes) === 0) {
+  public async deleteEvent(id: string): Promise<void> {
+    const result = await this.db.run('DELETE FROM events WHERE id = ?', [id]);
+    if (result.changes === 0) {
       throw new NotFoundError('Event not found');
     }
   }
 
-  private assertUniqueEventCode(eventCode: string, excludeEventId?: string): void {
+  private async assertUniqueEventCode(eventCode: string, excludeEventId?: string): Promise<void> {
     const row = excludeEventId
-      ? this.db
-          .prepare('SELECT id FROM events WHERE LOWER(event_code) = LOWER(?) AND id != ?')
-          .get(eventCode, excludeEventId)
-      : this.db
-          .prepare('SELECT id FROM events WHERE LOWER(event_code) = LOWER(?)')
-          .get(eventCode);
+      ? await this.db.get<{ id: string }>(
+          'SELECT id FROM events WHERE LOWER(event_code) = LOWER(?) AND id != ?',
+          [eventCode, excludeEventId]
+        )
+      : await this.db.get<{ id: string }>(
+          'SELECT id FROM events WHERE LOWER(event_code) = LOWER(?)',
+          [eventCode]
+        );
 
     if (row) {
       throw new ConflictError(`An event with code "${eventCode}" already exists`);

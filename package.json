@@ -1,0 +1,18 @@
+{
+  "name": "eventra-ticket-booking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Eventra full-stack Event Ticket Booking System (Vercel + Turso + React SPA)",
+  "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.2"
+  }
+}

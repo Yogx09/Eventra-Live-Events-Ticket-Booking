@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
@@ -20,7 +21,7 @@ describe('Persistence across restarts and idempotent database seeding', () => {
 
   it('persists users, events, and bookings to disk across separate app instances', async () => {
     const firstInstance = createApp({ dbPath, jwtSecret: 'persist-secret' });
-    firstInstance.authService.ensureUserWithRole('Admin', 'admin@persist.com', 'AdminPass1!', 'admin');
+    await firstInstance.authService.ensureUserWithRole('Admin', 'admin@persist.com', 'AdminPass1!', 'admin');
 
     const adminLogin = await request(firstInstance.app)
       .post('/api/auth/login')
@@ -85,8 +86,8 @@ describe('Persistence across restarts and idempotent database seeding', () => {
   it('seeds demo users and sample events idempotently', async () => {
     const instance = createApp({ dbPath, jwtSecret: 'seed-secret' });
     try {
-      seedDatabase(instance.authService, instance.eventService);
-      seedDatabase(instance.authService, instance.eventService);
+      await seedDatabase(instance.authService, instance.eventService);
+      await seedDatabase(instance.authService, instance.eventService);
 
       const adminLogin = await request(instance.app)
         .post('/api/auth/login')
@@ -105,6 +106,54 @@ describe('Persistence across restarts and idempotent database seeding', () => {
         .set('Authorization', `Bearer ${userLogin.body.token}`);
       expect(eventsRes.status).toBe(200);
       expect(eventsRes.body.events.length).toBeGreaterThanOrEqual(5);
+    } finally {
+      instance.close();
+    }
+  });
+
+  it('supports libSQL/Turso client mode with autoSeed, atomic bookings, and cancellation', async () => {
+    const libsqlUrl = pathToFileURL(dbPath).href;
+    const instance = createApp({
+      tursoUrl: libsqlUrl,
+      jwtSecret: 'turso-test-secret',
+      autoSeed: true
+    });
+
+    try {
+      const healthRes = await request(instance.app).get('/api/health');
+      expect(healthRes.status).toBe(200);
+      expect(healthRes.body.database).toBe('turso');
+
+      const loginRes = await request(instance.app)
+        .post('/api/auth/login')
+        .send({ email: 'user@eventhub.com', password: 'User@1234' });
+      expect(loginRes.status).toBe(200);
+      const token = loginRes.body.token as string;
+
+      const listRes = await request(instance.app)
+        .get('/api/events')
+        .set('Authorization', `Bearer ${token}`);
+      expect(listRes.status).toBe(200);
+      expect(listRes.body.events.length).toBeGreaterThanOrEqual(4);
+
+      const targetEvent = listRes.body.events.find(
+        (e: { seatsAvailable: number }) => e.seatsAvailable >= 10
+      );
+      expect(targetEvent).toBeDefined();
+
+      const bookRes = await request(instance.app)
+        .post(`/api/events/${targetEvent.id}/book`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ tickets: 2 });
+      expect(bookRes.status).toBe(201);
+      expect(bookRes.body.event.seatsAvailable).toBe(targetEvent.seatsAvailable - 2);
+
+      const cancelRes = await request(instance.app)
+        .post(`/api/bookings/${bookRes.body.booking.id}/cancel`)
+        .set('Authorization', `Bearer ${token}`);
+      expect(cancelRes.status).toBe(200);
+      expect(cancelRes.body.booking.status).toBe('cancelled');
+      expect(cancelRes.body.event.seatsAvailable).toBe(targetEvent.seatsAvailable);
     } finally {
       instance.close();
     }

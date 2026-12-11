@@ -12,11 +12,14 @@ function daysFromNowIso(days: number, hourUtc = 18): string {
  * Seeds default demo accounts and sample events idempotently so the
  * application can be explored immediately out of the box.
  */
-export function seedDatabase(authService: AuthService, eventService: EventService): void {
-  authService.ensureUserWithRole('EventHub Admin', 'admin@eventhub.com', 'Admin@1234', 'admin');
-  authService.ensureUserWithRole('Alex Rivera', 'user@eventhub.com', 'User@1234', 'user');
+export async function seedDatabase(
+  authService: AuthService,
+  eventService: EventService
+): Promise<void> {
+  await authService.ensureUserWithRole('EventHub Admin', 'admin@eventhub.com', 'Admin@1234', 'admin');
+  await authService.ensureUserWithRole('Alex Rivera', 'user@eventhub.com', 'User@1234', 'user');
 
-  const existingEvents = eventService.listEvents(true);
+  const existingEvents = await eventService.listEvents(true);
   if (existingEvents.length > 0) {
     return;
   }
@@ -79,6 +82,10 @@ export function seedDatabase(authService: AuthService, eventService: EventServic
   ];
 
   for (const evt of sampleEvents) {
-    eventService.createEvent(evt);
+    try {
+      await eventService.createEvent(evt);
+    } catch {
+      // Ignore conflict if concurrent cold-start instances seeded simultaneously
+    }
   }
 }

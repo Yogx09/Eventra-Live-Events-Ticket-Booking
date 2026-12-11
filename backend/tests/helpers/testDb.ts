@@ -16,7 +16,11 @@ export function createTempDbPath(prefix = 'event-booking-test'): {
   return {
     dbPath,
     cleanup: () => {
-      fs.rmSync(dir, { recursive: true, force: true });
+      try {
+        fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      } catch {
+        // Windows may hold a brief handle lock immediately after closing libSQL files
+      }
     }
   };
 }
