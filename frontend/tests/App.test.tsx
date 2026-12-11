@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { apiClient } from '../src/api/client';
 import { EventCard } from '../src/components/EventCard';
+import { EventInsightsView } from '../src/components/EventInsightsView';
 import { MyBookingsView } from '../src/components/MyBookingsView';
 import type { BookingItem, EventItem, User } from '../src/types';
 
@@ -310,11 +311,16 @@ describe('App end-to-end user flow', () => {
       expect(screen.getByText(/booking cancelled and seats returned/i)).toBeInTheDocument();
     });
 
-    // Switch to Corbel Insights tab and verify Theme & Palette controls
+    // Switch to Corbel Insights tab and verify ThemeMenu popover controls
     await user.click(screen.getByRole('button', { name: /insights/i }));
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /event insights/i })).toBeInTheDocument();
-      expect(screen.getByText(/theme & palette studio/i)).toBeInTheDocument();
+      expect(screen.getByText(/seat inventory by category/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^themes$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('dialog', { name: /theme options/i })).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: /switch to dark theme/i }));
@@ -322,5 +328,42 @@ describe('App end-to-end user flow', () => {
     const rootThemeEl = document.querySelector('[data-theme]');
     expect(rootThemeEl).toHaveAttribute('data-theme', 'dark');
     expect(rootThemeEl).toHaveAttribute('data-palette', 'ocean');
+  });
+});
+
+describe('EventInsightsView role views', () => {
+  it('renders distinct Admin Operations dashboard for admins vs Member Insights for users', () => {
+    const onAddSeats = vi.fn();
+    const { rerender } = render(
+      <EventInsightsView
+        events={[upcomingEvent, soldOutEvent]}
+        bookings={[]}
+        isAdmin={true}
+        onBookEvent={vi.fn()}
+        onGoToBookings={vi.fn()}
+        onGoToEvents={vi.fn()}
+        onAddSeats={onAddSeats}
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: /admin operations/i })).toBeInTheDocument();
+    expect(screen.getByText(/restock attention queue/i)).toBeInTheDocument();
+    expect(screen.getByText(/event inventory & pricing ledger/i)).toBeInTheDocument();
+    expect(screen.queryByText(/your active tickets/i)).not.toBeInTheDocument();
+
+    rerender(
+      <EventInsightsView
+        events={[upcomingEvent, soldOutEvent]}
+        bookings={[]}
+        isAdmin={false}
+        onBookEvent={vi.fn()}
+        onGoToBookings={vi.fn()}
+        onGoToEvents={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('heading', { name: /event insights/i })).toBeInTheDocument();
+    expect(screen.getByText(/your active tickets/i)).toBeInTheDocument();
+    expect(screen.queryByText(/restock attention queue/i)).not.toBeInTheDocument();
   });
 });

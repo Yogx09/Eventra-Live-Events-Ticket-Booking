@@ -547,12 +547,12 @@ export function WordDrum({
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-6 top-1/2 z-[101] h-[1.35em] -translate-y-1/2 border-y border-white/25 text-[clamp(1.75rem,3.6vw,3.35rem)] sm:inset-x-8"
+        className="pointer-events-none absolute inset-x-6 top-1/2 z-[101] h-[1.35em] -translate-y-1/2 border-y border-white/25 text-[clamp(1.5rem,2.9vw,2.75rem)] sm:inset-x-8"
       />
       <div className="absolute inset-0 z-[102] [perspective:1100px]">
         <div
           ref={drum}
-          className="absolute top-1/2 left-6 text-[clamp(1.75rem,3.6vw,3.35rem)] leading-none font-semibold tracking-[-0.035em] [transform-style:preserve-3d] sm:left-8"
+          className="absolute top-1/2 left-6 text-[clamp(1.5rem,2.9vw,2.75rem)] leading-none font-semibold tracking-[-0.035em] [transform-style:preserve-3d] sm:left-8"
         >
           {items.map((it, i) => (
             <button

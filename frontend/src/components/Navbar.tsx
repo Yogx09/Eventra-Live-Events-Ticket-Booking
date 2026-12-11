@@ -1,11 +1,11 @@
-import { LogOut, Moon, Plus, ShieldCheck, Sun, Ticket } from 'lucide-react';
+import { LogOut, Plus, ShieldCheck, Ticket } from 'lucide-react';
 import {
-  PALETTE_OPTS,
   PillTabs,
   type CorbelPalette,
   type CorbelTheme
 } from '@/components/ui/corbel-sales-dashboard';
 import type { User } from '../types';
+import { ThemeMenu } from './ThemeMenu';
 
 export type AppTab = 'events' | 'bookings' | 'insights';
 
@@ -45,18 +45,18 @@ export function Navbar({
 }: NavbarProps) {
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--cb-line)] bg-[var(--cb-bg)]/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
         <button
           type="button"
           onClick={() => onTabChange('events')}
           className="inline-flex items-center gap-2.5 text-left"
         >
-          <div className="grid h-10 w-10 place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
-            <Ticket className="h-5 w-5" />
+          <div className="grid h-9 w-9 place-items-center rounded-[12px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+            <Ticket className="h-4 w-4" />
           </div>
           <div>
-            <span className="text-[17px] font-bold tracking-[-0.02em]">EventHub</span>
-            <p className="cb-muted hidden text-xs sm:block">Live Events & Ticketing</p>
+            <span className="text-[16px] font-bold tracking-[-0.02em]">EventHub</span>
+            <p className="cb-muted hidden text-[11px] sm:block">Live Events & Ticketing</p>
           </div>
         </button>
 
@@ -69,50 +69,21 @@ export function Navbar({
             items={[
               { id: 'events', label: 'Upcoming Events' },
               { id: 'bookings', label: 'My Bookings', count: bookingsCount },
-              { id: 'insights', label: 'Insights' }
+              {
+                id: 'insights',
+                label: user.role === 'admin' ? 'Admin Insights' : 'Insights'
+              }
             ]}
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <div
-            className="hidden items-center gap-1 rounded-full bg-[var(--cb-glass)] p-1 shadow-[inset_0_0_0_1px_var(--cb-rim)] lg:flex"
-            role="group"
-            aria-label="Colour palette"
-          >
-            {PALETTE_OPTS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onPaletteChange(p.id)}
-                title={`${p.label} palette`}
-                aria-label={`${p.label} palette`}
-                aria-pressed={palette === p.id}
-                className={`flex items-center gap-1.5 rounded-full p-1.5 2xl:px-2.5 2xl:py-1 text-xs font-semibold transition ${
-                  palette === p.id
-                    ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]'
-                    : 'cb-muted hover:text-[var(--cb-text)]'
-                }`}
-              >
-                <span className="grid h-3.5 w-3.5 grid-cols-2 overflow-hidden rounded-full ring-1 ring-black/10">
-                  {p.sw.map((c) => (
-                    <i key={c} style={{ background: c }} />
-                  ))}
-                </span>
-                <span className="hidden 2xl:inline">{p.label}</span>
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="cb-btn cb-btn-sm px-2.5"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </button>
+          <ThemeMenu
+            theme={theme}
+            palette={palette}
+            onThemeChange={onThemeChange}
+            onPaletteChange={onPaletteChange}
+          />
 
           {user.role === 'admin' && (
             <button

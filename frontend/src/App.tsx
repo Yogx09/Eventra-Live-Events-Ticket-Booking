@@ -123,6 +123,13 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  const handleTabChange = useCallback((nextTab: AppTab) => {
+    setActiveTab(nextTab);
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
   const handleLogout = useCallback(() => {
     localStorage.removeItem(TOKEN_KEY);
     setToken(null);
@@ -313,11 +320,19 @@ export function App() {
     const seatsOpen = events.reduce((sum, e) => sum + e.seatsAvailable, 0);
     const ticketsHeld = confirmedBookings.reduce((sum, b) => sum + b.tickets, 0);
     const activeSpend = confirmedBookings.reduce((sum, b) => sum + b.totalPrice, 0);
+    const lowStockCount = events.filter(
+      (e) => new Date(e.dateTime).getTime() > Date.now() && e.seatsAvailable <= 25
+    ).length;
+    const avgPrice = events.length
+      ? events.reduce((sum, e) => sum + e.ticketPrice, 0) / events.length
+      : 0;
     return {
       eventCount: events.length,
       seatsOpen,
       ticketsHeld,
-      activeSpend
+      activeSpend,
+      lowStockCount,
+      avgPrice
     };
   }, [events, confirmedBookings]);
 
@@ -359,7 +374,7 @@ export function App() {
               bookingsCount={confirmedBookings.length}
               theme={theme}
               palette={palette}
-              onTabChange={setActiveTab}
+              onTabChange={handleTabChange}
               onThemeChange={handleThemeChange}
               onPaletteChange={handlePaletteChange}
               onCreateEventClick={() => setCreatingEvent(true)}
@@ -415,92 +430,130 @@ export function App() {
 
             <main
               id="events-catalog"
-              className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+              className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8"
             >
               {activeTab === 'events' ? (
-                <div className="space-y-6">
-                  <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                       <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.12em] text-[var(--cb-primary-ink)] uppercase">
                         <Sparkles className="h-3.5 w-3.5" />
-                        Live Marketplace
+                        {user.role === 'admin' ? 'Admin Catalog Control' : 'Live Marketplace'}
                       </p>
-                      <div className="mt-1">
+                      <div className="mt-0.5">
                         <RiseTitle text="Upcoming Events" />
                       </div>
-                      <p className="cb-muted mt-1 text-sm">
+                      <p className="cb-muted mt-0.5 text-sm">
                         Find live concerts, conferences, sports, and theatre near you.
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setActiveTab('insights')}
+                      onClick={() => handleTabChange('insights')}
                       className="cb-btn cb-btn-sm"
                     >
                       <ChartColumn className="h-4 w-4" />
-                      Open Corbel Insights
+                      {user.role === 'admin' ? 'Admin Insights' : 'Open Insights'}
                     </button>
                   </div>
 
-                  {/* Corbel pastel KPI strip */}
-                  <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-                    <div className="cb-tile cb-sky p-4 shadow-[var(--cb-shadow-lift)]">
+                  {/* Role-aware Corbel pastel KPI strip */}
+                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                    <div className="cb-tile cb-sky p-3.5 shadow-[var(--cb-shadow-lift)]">
                       <div className="flex items-center justify-between text-xs font-semibold opacity-80">
                         <span>Live Events</span>
                         <CalendarCheck className="h-4 w-4" />
                       </div>
-                      <p className="mt-2 text-2xl font-bold tracking-tight">
+                      <p className="mt-1.5 text-2xl font-bold tracking-tight">
                         <Count
                           value={dashboardMetrics.eventCount}
                           format={(n) => Math.round(n).toLocaleString('en-US')}
                         />
                       </p>
-                      <p className="mt-1 text-[11px] opacity-75">Matching current view</p>
+                      <p className="mt-0.5 text-[11px] opacity-75">Matching current view</p>
                     </div>
 
-                    <div className="cb-tile cb-mint p-4 shadow-[var(--cb-shadow-lift)]">
+                    <div className="cb-tile cb-mint p-3.5 shadow-[var(--cb-shadow-lift)]">
                       <div className="flex items-center justify-between text-xs font-semibold opacity-80">
                         <span>Open Inventory</span>
                         <Users className="h-4 w-4" />
                       </div>
-                      <p className="mt-2 text-2xl font-bold tracking-tight">
+                      <p className="mt-1.5 text-2xl font-bold tracking-tight">
                         <Count
                           value={dashboardMetrics.seatsOpen}
                           format={(n) => Math.round(n).toLocaleString('en-US')}
                         />
                       </p>
-                      <p className="mt-1 text-[11px] opacity-75">Seats across listings</p>
+                      <p className="mt-0.5 text-[11px] opacity-75">Seats across listings</p>
                     </div>
 
-                    <div className="cb-tile cb-lemon p-4 shadow-[var(--cb-shadow-lift)]">
-                      <div className="flex items-center justify-between text-xs font-semibold opacity-80">
-                        <span>Your Confirmed Tickets</span>
-                        <Ticket className="h-4 w-4" />
-                      </div>
-                      <p className="mt-2 text-2xl font-bold tracking-tight">
-                        <Count
-                          value={dashboardMetrics.ticketsHeld}
-                          format={(n) => Math.round(n).toLocaleString('en-US')}
-                        />
-                      </p>
-                      <p className="mt-1 text-[11px] opacity-75">
-                        Across {confirmedBookings.length} active booking(s)
-                      </p>
-                    </div>
+                    {user.role === 'admin' ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleTabChange('insights')}
+                          className="cb-tile cb-coral p-3.5 text-left shadow-[var(--cb-shadow-lift)] transition hover:-translate-y-0.5"
+                        >
+                          <div className="flex items-center justify-between text-xs font-semibold opacity-80">
+                            <span>Restock Alerts</span>
+                            <Ticket className="h-4 w-4" />
+                          </div>
+                          <p className="mt-1.5 text-2xl font-bold tracking-tight">
+                            <Count
+                              value={dashboardMetrics.lowStockCount}
+                              format={(n) => Math.round(n).toLocaleString('en-US')}
+                            />
+                          </p>
+                          <p className="mt-0.5 text-[11px] opacity-75">Sold out or under 25 seats</p>
+                        </button>
 
-                    <div className="cb-tile cb-coral p-4 shadow-[var(--cb-shadow-lift)]">
-                      <div className="flex items-center justify-between text-xs font-semibold opacity-80">
-                        <span>Your Active Spend</span>
-                        <Sparkles className="h-4 w-4" />
-                      </div>
-                      <p className="mt-2 text-2xl font-bold tracking-tight">
-                        <Count
-                          value={dashboardMetrics.activeSpend}
-                          format={(n) => `$${Math.round(n).toLocaleString('en-US')}`}
-                        />
-                      </p>
-                      <p className="mt-1 text-[11px] opacity-75">Ready in My Bookings</p>
-                    </div>
+                        <div className="cb-tile cb-lemon p-3.5 shadow-[var(--cb-shadow-lift)]">
+                          <div className="flex items-center justify-between text-xs font-semibold opacity-80">
+                            <span>Avg Ticket Price</span>
+                            <Sparkles className="h-4 w-4" />
+                          </div>
+                          <p className="mt-1.5 text-2xl font-bold tracking-tight">
+                            <Count
+                              value={dashboardMetrics.avgPrice}
+                              format={(n) => `$${Math.round(n).toLocaleString('en-US')}`}
+                            />
+                          </p>
+                          <p className="mt-0.5 text-[11px] opacity-75">Across visible events</p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="cb-tile cb-lemon p-3.5 shadow-[var(--cb-shadow-lift)]">
+                          <div className="flex items-center justify-between text-xs font-semibold opacity-80">
+                            <span>Your Confirmed Tickets</span>
+                            <Ticket className="h-4 w-4" />
+                          </div>
+                          <p className="mt-1.5 text-2xl font-bold tracking-tight">
+                            <Count
+                              value={dashboardMetrics.ticketsHeld}
+                              format={(n) => Math.round(n).toLocaleString('en-US')}
+                            />
+                          </p>
+                          <p className="mt-0.5 text-[11px] opacity-75">
+                            Across {confirmedBookings.length} active booking(s)
+                          </p>
+                        </div>
+
+                        <div className="cb-tile cb-coral p-3.5 shadow-[var(--cb-shadow-lift)]">
+                          <div className="flex items-center justify-between text-xs font-semibold opacity-80">
+                            <span>Your Active Spend</span>
+                            <Sparkles className="h-4 w-4" />
+                          </div>
+                          <p className="mt-1.5 text-2xl font-bold tracking-tight">
+                            <Count
+                              value={dashboardMetrics.activeSpend}
+                              format={(n) => `$${Math.round(n).toLocaleString('en-US')}`}
+                            />
+                          </p>
+                          <p className="mt-0.5 text-[11px] opacity-75">Ready in My Bookings</p>
+                        </div>
+                      </>
+                    )}
                   </div>
 
                   <EventFilters
@@ -561,20 +614,21 @@ export function App() {
                     loading={loadingBookings}
                     onCancelBooking={handleCancelBooking}
                     onViewTicket={(booking) => setTicketModalData({ booking })}
-                    onBrowseEvents={() => setActiveTab('events')}
+                    onBrowseEvents={() => handleTabChange('events')}
                   />
                 </div>
               ) : (
                 <EventInsightsView
                   events={heroEvents.length > 0 ? heroEvents : events}
                   bookings={bookings}
-                  theme={theme}
-                  palette={palette}
-                  onThemeChange={handleThemeChange}
-                  onPaletteChange={handlePaletteChange}
+                  isAdmin={user.role === 'admin'}
                   onBookEvent={setBookingTarget}
-                  onGoToBookings={() => setActiveTab('bookings')}
-                  onGoToEvents={() => setActiveTab('events')}
+                  onGoToBookings={() => handleTabChange('bookings')}
+                  onGoToEvents={() => handleTabChange('events')}
+                  onCreateEvent={() => setCreatingEvent(true)}
+                  onEditEvent={setEditingEvent}
+                  onDeleteEvent={handleDeleteEvent}
+                  onAddSeats={setAddSeatsTarget}
                 />
               )}
             </main>

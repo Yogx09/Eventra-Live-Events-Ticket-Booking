@@ -23,8 +23,10 @@ EventHub is a full-stack Event Ticket Booking System built using Test-Driven Dev
 ### Frontend Single-Page Application (React + Tailwind CSS)
 - **Authentication View** with Sign In / Create Account tabs and one-click Quick Demo Credential autofill for both Member and Admin accounts.
 - **3D Featured Live Lineup Hero (`WordDrum` + `EventShowcaseHero`)** in `src/components/ui/word-drum.tsx`: Interactive 3D cylindrical title carousel with 2-second auto-scroll (pauses on hover or modal open), category-matched Unsplash stage photography, keyboard/pointer drag navigation, and instant **Book** / **Browse Full Catalog** actions synced to live events.
-- **Corbel Design System (`corbel-sales-dashboard.tsx` + `src/styles/corbel.css`)**: Glassmorphic `.cb-pane` cards, drifting mesh gradients (`.cb-mesh`), animated counters (`Count`) and kinetic headings (`RiseTitle`), 4 curated colour palettes (`Pastel`, `Ocean`, `Sage`, `Mono`), and global `Light` / `Dark` theme switching persisted in `localStorage`.
-- **Event Insights & Appearance Studio (`EventInsightsView`)**: Real-time seat availability dial (`Gauge`), category seat inventory bars, interactive category share donut chart, and live Theme & Palette controls synced across the entire site.
+- **Corbel Design System (`corbel-sales-dashboard.tsx` + `src/styles/corbel.css`)**: Glassmorphic `.cb-pane` cards, drifting mesh gradients (`.cb-mesh`), animated counters (`Count`) and kinetic headings (`RiseTitle`), 4 curated colour palettes (`Pastel`, `Ocean`, `Sage`, `Mono`), and global `Light` / `Dark` mode consolidated under a single **Themes** icon popover (`ThemeMenu`) persisted in `localStorage`.
+- **Role-Aware Event Insights (`EventInsightsView`)**:
+  - **Member Insights**: Live seat availability dial (`Gauge`), category seat inventory bars, interactive category share donut chart, personal ticket spend metrics, and upcoming schedule quick-booking.
+  - **Admin Operations Insights**: Admin command center featuring venue capacity fill gauge, sold-out/low-stock **Restock Attention Queue** with direct `+ Add Seats` triggers, category seat allocation & gross value breakdown, and an inline **Event Inventory & Pricing Ledger** (`Seats`, `Edit`, `Delete`).
 - **Upcoming Events Dashboard** featuring Corbel pastel KPI summary tiles, multi-criteria search/filtering, past-event toggle, category badges, real-time seat counters, and disabled `Book Tickets` buttons for sold-out or already-started events.
 - **Dual-Mode Ticket Booking Modal (`BookTicketModal` + `VenueTicketing`):** Choose between an interactive **3D Seat Map** (`src/components/ui/venue-ticketing.tsx` supporting Stadium, Arena, and Ice/Theatre configurations, orbit/zoom/pan, live "View from seat" preview, and "Best available" block finder) or a **Quick Quantity** stepper, synced directly to backend seat counts and ticket pricing.
 - **Interactive Two-Sided E-Ticket Pass (`LunarBoardingPass`)** in `src/components/ui/lunar-boarding-pass.tsx` wrapped by `EventTicketModal`: automatically opens upon booking and from **My Bookings**, populated with the live booking's pass holder, event code, venue, showtime, ticket count, total paid, interactive 3D flip (VIP Pass ↔ Ticket Stub), and tearable perforated stub.
@@ -51,11 +53,12 @@ EventHub is a full-stack Event Ticket Booking System built using Test-Driven Dev
 ### My Bookings & Cancellation
 ![My Bookings Page](docs/screenshots/my-bookings.png)
 
-### Corbel Event Insights & Appearance Studio
-![Corbel Event Insights](docs/screenshots/insights-dashboard.png)
+### Member Event Insights
+![Member Event Insights](docs/screenshots/insights-dashboard.png)
 
-### Admin Management Controls
+### Admin Management & Operations Insights
 ![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+![Admin Operations Insights](docs/screenshots/admin-insights.png)
 
 ---
 
@@ -138,8 +141,8 @@ All **4 test files / 28 tests** pass against isolated file-backed SQLite databas
 - Lines: **93.5%**
 
 ### Frontend Suite (`cd frontend && npm test`)
-All **1 test file / 4 tests** pass via Vitest + React Testing Library + jsdom:
-- `tests/App.test.tsx` — **4 passed**: disabled `Book Tickets` buttons for sold-out and started events, admin-only controls visibility, cancellation eligibility in `MyBookingsView`, and end-to-end login → book (3D Seat Map & Quick Quantity + E-Ticket pass) → My Bookings → cancel → Corbel Insights & theme/palette switching flow.
+All **1 test file / 5 tests** pass via Vitest + React Testing Library + jsdom:
+- `tests/App.test.tsx` — **5 passed**: disabled `Book Tickets` buttons for sold-out and started events, admin-only controls visibility, cancellation eligibility in `MyBookingsView`, distinct Admin Operations vs Member Insights role views in `EventInsightsView`, and end-to-end login → book (3D Seat Map & Quick Quantity + E-Ticket pass) → My Bookings → cancel → `Insights` & `Themes` icon menu switching flow.
 
 ### Live End-to-End Browser Verification
 Verified against the live Express + SQLite backend and Vite React frontend using headless Chrome (Playwright) covering login, event browsing, booking modal calculation, booking confirmation, seat count updates, booking cancellation, and admin mode.

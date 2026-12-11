@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Mail, Moon, Sparkles, Sun, Ticket, User as UserIcon } from 'lucide-react';
+import { Lock, Mail, Sparkles, Ticket, User as UserIcon } from 'lucide-react';
 import {
-  PALETTE_OPTS,
   RiseTitle,
   Segmented,
   type CorbelPalette,
@@ -9,6 +8,7 @@ import {
 } from '@/components/ui/corbel-sales-dashboard';
 import { apiClient, ApiError } from '../api/client';
 import type { User } from '../types';
+import { ThemeMenu } from './ThemeMenu';
 
 interface AuthViewProps {
   theme: CorbelTheme;
@@ -62,14 +62,14 @@ export function AuthView({
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-5">
       <div className="cb-mesh pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
         <i />
         <i />
         <i />
       </div>
 
-      <div className="mb-4 flex w-full max-w-5xl items-center justify-between gap-3">
+      <div className="mb-3 flex w-full max-w-4xl items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
             <Ticket className="h-4 w-4" />
@@ -77,46 +77,16 @@ export function AuthView({
           <span className="text-base font-bold tracking-tight">EventHub</span>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1 rounded-full bg-[var(--cb-glass)] p-1 shadow-[inset_0_0_0_1px_var(--cb-rim)] sm:flex">
-            {PALETTE_OPTS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onPaletteChange(p.id)}
-                title={`${p.label} palette`}
-                aria-label={`${p.label} palette`}
-                aria-pressed={palette === p.id}
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-                  palette === p.id
-                    ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]'
-                    : 'cb-muted hover:text-[var(--cb-text)]'
-                }`}
-              >
-                <span className="grid h-3 w-3 grid-cols-2 overflow-hidden rounded-full">
-                  {p.sw.map((c) => (
-                    <i key={c} style={{ background: c }} />
-                  ))}
-                </span>
-                {p.label}
-              </button>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="cb-btn cb-btn-sm"
-          >
-            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
-          </button>
-        </div>
+        <ThemeMenu
+          theme={theme}
+          palette={palette}
+          onThemeChange={onThemeChange}
+          onPaletteChange={onPaletteChange}
+        />
       </div>
 
-      <div className="cb-pane relative grid w-full max-w-5xl overflow-hidden p-3 sm:p-4 lg:grid-cols-5 lg:gap-4">
-        <div className="cb-ocean flex flex-col justify-between p-7 sm:p-8 lg:col-span-2">
+      <div className="cb-pane relative grid w-full max-w-4xl overflow-hidden p-3 sm:p-4 lg:grid-cols-5 lg:gap-4">
+        <div className="cb-ocean flex flex-col justify-between p-6 sm:p-7 lg:col-span-2">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold">
               <Ticket className="h-4 w-4" />
