@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Calendar, CheckCircle2, MapPin, QrCode, Ticket, XCircle } from 'lucide-react';
+import { Count } from '@/components/ui/corbel-sales-dashboard';
 import type { BookingItem } from '../types';
 import { formatEventDate } from './EventCard';
 
@@ -37,10 +38,7 @@ export function MyBookingsView({
     return (
       <div className="grid gap-4 sm:grid-cols-2">
         {[1, 2].map((item) => (
-          <div
-            key={item}
-            className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-slate-900/60"
-          />
+          <div key={item} className="cb-pane h-44 animate-pulse" />
         ))}
       </div>
     );
@@ -49,37 +47,43 @@ export function MyBookingsView({
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+        <div className="cb-tile cb-sky p-5">
+          <p className="cb-muted text-xs font-semibold uppercase tracking-wider">
             Active Bookings
           </p>
-          <p className="mt-1 text-3xl font-bold text-white">{confirmedBookings.length}</p>
+          <p className="mt-1 text-3xl font-bold">
+            <Count value={confirmedBookings.length} format={(n) => String(Math.round(n))} />
+          </p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+        <div className="cb-tile cb-mint p-5">
+          <p className="cb-muted text-xs font-semibold uppercase tracking-wider">
             Confirmed Tickets
           </p>
-          <p className="mt-1 text-3xl font-bold text-indigo-400">{totalTickets}</p>
+          <p className="mt-1 text-3xl font-bold">
+            <Count value={totalTickets} format={(n) => String(Math.round(n))} />
+          </p>
         </div>
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+        <div className="cb-tile cb-lemon p-5">
+          <p className="cb-muted text-xs font-semibold uppercase tracking-wider">
             Active Spend
           </p>
-          <p className="mt-1 text-3xl font-bold text-emerald-400">${totalSpent.toFixed(2)}</p>
+          <p className="mt-1 text-3xl font-bold">
+            <Count value={totalSpent} format={(n) => `$${n.toFixed(2)}`} />
+          </p>
         </div>
       </div>
 
       {bookings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 px-6 py-14 text-center">
-          <Ticket className="mx-auto h-10 w-10 text-slate-500" />
-          <h3 className="mt-3 text-lg font-semibold text-white">No bookings yet</h3>
-          <p className="mt-1 text-sm text-slate-400">
+        <div className="cb-pane px-6 py-14 text-center">
+          <Ticket className="cb-faint mx-auto h-10 w-10" />
+          <h3 className="mt-3 text-lg font-semibold">No bookings yet</h3>
+          <p className="cb-muted mt-1 text-sm">
             Explore upcoming events and reserve your seats in seconds.
           </p>
           <button
             type="button"
             onClick={onBrowseEvents}
-            className="mt-5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500"
+            className="cb-btn cb-btn-ink mt-5"
           >
             Browse Events
           </button>
@@ -93,54 +97,60 @@ export function MyBookingsView({
             return (
               <article
                 key={booking.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg"
+                className="cb-pane flex flex-col justify-between p-5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="font-mono text-xs text-slate-400">
+                      <span className="cb-faint font-mono text-xs font-semibold">
                         {booking.event.eventCode}
                       </span>
-                      <h3 className="mt-0.5 text-lg font-bold text-white">
+                      <h3 className="mt-0.5 text-lg font-bold">
                         {booking.event.name}
                       </h3>
                     </div>
 
                     {booking.status === 'confirmed' ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                        style={{ background: 'var(--cb-up-soft)', color: 'var(--cb-up)' }}
+                      >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Confirmed
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-semibold text-rose-300">
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                        style={{ background: 'var(--cb-down-soft)', color: 'var(--cb-down)' }}
+                      >
                         <XCircle className="h-3.5 w-3.5" />
                         Cancelled
                       </span>
                     )}
                   </div>
 
-                  <div className="mt-3 space-y-1.5 text-sm text-slate-300">
+                  <div className="cb-muted mt-3 space-y-1.5 text-sm">
                     <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-indigo-400" />
+                      <Calendar className="h-4 w-4 text-[var(--cb-primary)]" />
                       <span>{formatEventDate(booking.event.dateTime)}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 text-indigo-400" />
+                      <MapPin className="h-4 w-4 text-[var(--cb-primary)]" />
                       <span>{booking.event.venue}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-4">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-4">
                   <div className="text-sm">
-                    <p className="text-slate-300">
-                      <span className="font-semibold text-white">{booking.tickets}</span>{' '}
+                    <p>
+                      <span className="font-semibold">{booking.tickets}</span>{' '}
                       {booking.tickets === 1 ? 'ticket' : 'tickets'} ·{' '}
-                      <span className="font-bold text-white">
+                      <span className="font-bold">
                         ${booking.totalPrice.toFixed(2)}
                       </span>
                     </p>
-                    <p className="text-xs text-slate-500">
+                    <p className="cb-faint text-xs">
                       Booked {formatEventDate(booking.bookedAt)}
                     </p>
                   </div>
@@ -149,7 +159,7 @@ export function MyBookingsView({
                     <button
                       type="button"
                       onClick={() => onViewTicket(booking)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-3.5 py-2 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-500/20"
+                      className="cb-btn cb-btn-sm"
                     >
                       <QrCode className="h-3.5 w-3.5" />
                       View E-Ticket
@@ -160,13 +170,18 @@ export function MyBookingsView({
                         type="button"
                         disabled={cancellingId === booking.id}
                         onClick={() => handleCancel(booking.id)}
-                        className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-60"
+                        className="cb-btn cb-btn-sm disabled:opacity-60"
+                        style={{
+                          background: 'var(--cb-down-soft)',
+                          color: 'var(--cb-down)',
+                          boxShadow: 'none'
+                        }}
                       >
                         {cancellingId === booking.id ? 'Cancelling...' : 'Cancel Booking'}
                       </button>
                     ) : (
                       booking.status === 'confirmed' && (
-                        <span className="text-xs font-medium text-slate-500">
+                        <span className="cb-faint text-xs font-medium">
                           Event already started
                         </span>
                       )

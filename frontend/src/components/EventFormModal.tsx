@@ -63,18 +63,18 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-form-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(14,24,32,.36)] p-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div className="cb-float w-full max-w-lg rounded-[26px] p-6">
         <div className="flex items-center justify-between">
-          <h2 id="event-form-title" className="text-xl font-bold text-white">
+          <h2 id="event-form-title" className="text-xl font-bold">
             {isEditing ? 'Update Event' : 'Create New Event'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -83,7 +83,8 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
         {error && (
           <div
             role="alert"
-            className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-200"
+            className="mt-4 rounded-2xl px-3.5 py-2.5 text-sm font-semibold"
+            style={{ background: 'var(--cb-down-soft)', color: 'var(--cb-down)' }}
           >
             {error}
           </div>
@@ -92,7 +93,7 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="evt-code" className="mb-1 block text-xs font-medium text-slate-300">
+              <label htmlFor="evt-code" className="cb-muted mb-1 block text-xs font-semibold">
                 Event Code
               </label>
               <input
@@ -102,19 +103,19 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
                 value={eventCode}
                 onChange={(e) => setEventCode(e.target.value)}
                 placeholder="CON-2026-09"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="cb-input"
               />
             </div>
 
             <div>
-              <label htmlFor="evt-category" className="mb-1 block text-xs font-medium text-slate-300">
+              <label htmlFor="evt-category" className="cb-muted mb-1 block text-xs font-semibold">
                 Category
               </label>
               <select
                 id="evt-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="cb-input"
               >
                 <option value="concert">Concert</option>
                 <option value="conference">Conference</option>
@@ -127,7 +128,7 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
           </div>
 
           <div>
-            <label htmlFor="evt-name" className="mb-1 block text-xs font-medium text-slate-300">
+            <label htmlFor="evt-name" className="cb-muted mb-1 block text-xs font-semibold">
               Event Name
             </label>
             <input
@@ -137,12 +138,12 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Electric Nights Live"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className="cb-input"
             />
           </div>
 
           <div>
-            <label htmlFor="evt-venue" className="mb-1 block text-xs font-medium text-slate-300">
+            <label htmlFor="evt-venue" className="cb-muted mb-1 block text-xs font-semibold">
               Venue
             </label>
             <input
@@ -152,13 +153,13 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
               value={venue}
               onChange={(e) => setVenue(e.target.value)}
               placeholder="Grand Civic Hall, Chicago"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              className="cb-input"
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="sm:col-span-1">
-              <label htmlFor="evt-price" className="mb-1 block text-xs font-medium text-slate-300">
+            <div>
+              <label htmlFor="evt-price" className="cb-muted mb-1 block text-xs font-semibold">
                 Price ($)
               </label>
               <input
@@ -169,12 +170,12 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
                 step="0.01"
                 value={ticketPrice}
                 onChange={(e) => setTicketPrice(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="cb-input"
               />
             </div>
 
-            <div className="sm:col-span-1">
-              <label htmlFor="evt-seats" className="mb-1 block text-xs font-medium text-slate-300">
+            <div>
+              <label htmlFor="evt-seats" className="cb-muted mb-1 block text-xs font-semibold">
                 Seats Available
               </label>
               <input
@@ -185,12 +186,12 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
                 step="1"
                 value={seatsAvailable}
                 onChange={(e) => setSeatsAvailable(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+                className="cb-input"
               />
             </div>
 
-            <div className="sm:col-span-1">
-              <label htmlFor="evt-datetime" className="mb-1 block text-xs font-medium text-slate-300">
+            <div>
+              <label htmlFor="evt-datetime" className="cb-muted mb-1 block text-xs font-semibold">
                 Date & Time
               </label>
               <input
@@ -199,23 +200,19 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
                 required
                 value={dateTimeLocal}
                 onChange={(e) => setDateTimeLocal(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                className="cb-input px-2.5 text-xs"
               />
             </div>
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-800"
-            >
+            <button type="button" onClick={onClose} className="cb-btn">
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-60"
+              className="cb-btn cb-btn-ink disabled:opacity-60"
             >
               {submitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Event'}
             </button>

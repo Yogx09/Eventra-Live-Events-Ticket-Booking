@@ -1,13 +1,30 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Mail, Sparkles, Ticket, User as UserIcon } from 'lucide-react';
+import { Lock, Mail, Moon, Sparkles, Sun, Ticket, User as UserIcon } from 'lucide-react';
+import {
+  PALETTE_OPTS,
+  RiseTitle,
+  Segmented,
+  type CorbelPalette,
+  type CorbelTheme
+} from '@/components/ui/corbel-sales-dashboard';
 import { apiClient, ApiError } from '../api/client';
 import type { User } from '../types';
 
 interface AuthViewProps {
+  theme: CorbelTheme;
+  palette: CorbelPalette;
+  onThemeChange: (next: CorbelTheme) => void;
+  onPaletteChange: (next: CorbelPalette) => void;
   onAuthenticated: (token: string, user: User) => void;
 }
 
-export function AuthView({ onAuthenticated }: AuthViewProps) {
+export function AuthView({
+  theme,
+  palette,
+  onThemeChange,
+  onPaletteChange,
+  onAuthenticated
+}: AuthViewProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -45,100 +62,130 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-12">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(99,102,241,0.18),_transparent_45%),radial-gradient(circle_at_bottom_left,_rgba(16,185,129,0.12),_transparent_45%)]" />
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10">
+      <div className="cb-mesh pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
 
-      <div className="relative grid w-full max-w-5xl overflow-hidden rounded-3xl border border-slate-800/80 bg-slate-900/75 shadow-2xl backdrop-blur-xl lg:grid-cols-5">
-        <div className="flex flex-col justify-between bg-gradient-to-br from-indigo-600/20 via-slate-900 to-slate-900 p-8 lg:col-span-2 lg:p-10">
+      <div className="mb-4 flex w-full max-w-5xl items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2.5">
+          <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+            <Ticket className="h-4 w-4" />
+          </span>
+          <span className="text-base font-bold tracking-tight">EventHub</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden items-center gap-1 rounded-full bg-[var(--cb-glass)] p-1 shadow-[inset_0_0_0_1px_var(--cb-rim)] sm:flex">
+            {PALETTE_OPTS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => onPaletteChange(p.id)}
+                title={`${p.label} palette`}
+                aria-label={`${p.label} palette`}
+                aria-pressed={palette === p.id}
+                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                  palette === p.id
+                    ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]'
+                    : 'cb-muted hover:text-[var(--cb-text)]'
+                }`}
+              >
+                <span className="grid h-3 w-3 grid-cols-2 overflow-hidden rounded-full">
+                  {p.sw.map((c) => (
+                    <i key={c} style={{ background: c }} />
+                  ))}
+                </span>
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onThemeChange(theme === 'dark' ? 'light' : 'dark')}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="cb-btn cb-btn-sm"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            <span className="hidden sm:inline">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="cb-pane relative grid w-full max-w-5xl overflow-hidden p-3 sm:p-4 lg:grid-cols-5 lg:gap-4">
+        <div className="cb-ocean flex flex-col justify-between p-7 sm:p-8 lg:col-span-2">
           <div>
-            <div className="inline-flex items-center gap-2.5 rounded-2xl border border-indigo-400/25 bg-indigo-500/10 px-3.5 py-2">
-              <Ticket className="h-5 w-5 text-indigo-400" />
-              <span className="text-sm font-semibold text-indigo-200">EventHub</span>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold">
+              <Ticket className="h-4 w-4" />
+              EventHub Live
             </div>
-            <h1 className="mt-6 text-3xl font-bold tracking-tight text-white">
+            <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
               Discover live experiences. Book in seconds.
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              Browse concerts, tech summits, sports finals, and live theatre with real-time seat
-              availability, instant confirmation, and flexible pre-event cancellations.
+            </h2>
+            <p className="cb-muted mt-3 text-sm leading-relaxed">
+              Browse concerts, tech summits, sports finals, and live theatre with 3D seat maps,
+              interactive E-Ticket passes, and flexible pre-event cancellations.
             </p>
           </div>
 
-          <div className="mt-8 space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+          <div className="mt-8 space-y-2.5 rounded-[18px] bg-white/10 p-4 backdrop-blur-sm">
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider opacity-85">
+              <Sparkles className="h-3.5 w-3.5" />
               Quick Demo Credentials
             </div>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => fillDemo('user')}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-left text-xs transition hover:border-indigo-500 hover:bg-indigo-500/10"
+                className="rounded-xl bg-white/12 px-3 py-2 text-left text-xs transition hover:bg-white/20"
               >
-                <p className="font-semibold text-white">Demo Member</p>
-                <p className="truncate text-slate-400">user@eventhub.com</p>
+                <p className="font-semibold">Demo Member</p>
+                <p className="truncate opacity-75">user@eventhub.com</p>
               </button>
               <button
                 type="button"
                 onClick={() => fillDemo('admin')}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-left text-xs transition hover:border-emerald-500 hover:bg-emerald-500/10"
+                className="rounded-xl bg-white/12 px-3 py-2 text-left text-xs transition hover:bg-white/20"
               >
-                <p className="font-semibold text-emerald-300">Demo Admin</p>
-                <p className="truncate text-slate-400">admin@eventhub.com</p>
+                <p className="font-semibold">Demo Admin</p>
+                <p className="truncate opacity-75">admin@eventhub.com</p>
               </button>
             </div>
           </div>
         </div>
 
-        <div className="p-8 lg:col-span-3 lg:p-10">
-          <div role="tablist" aria-label="Authentication mode" className="flex rounded-xl border border-slate-800 bg-slate-950/70 p-1">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'login'}
-              onClick={() => {
-                setMode('login');
+        <div className="p-5 sm:p-8 lg:col-span-3">
+          <div className="mb-5">
+            <Segmented
+              tabs
+              label="Authentication mode"
+              items={[
+                { id: 'login', label: 'Sign In' },
+                { id: 'register', label: 'Create Account' }
+              ]}
+              value={mode}
+              onChange={(next) => {
+                setMode(next as 'login' | 'register');
                 setError(null);
               }}
-              className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition ${
-                mode === 'login'
-                  ? 'bg-indigo-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === 'register'}
-              onClick={() => {
-                setMode('register');
-                setError(null);
-              }}
-              className={`flex-1 rounded-lg py-2.5 text-sm font-semibold transition ${
-                mode === 'register'
-                  ? 'bg-indigo-600 text-white shadow'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Create Account
-            </button>
+            />
           </div>
 
-          <h2 className="mt-6 text-2xl font-bold text-white">
-            {mode === 'login' ? 'Welcome back' : 'Create your account'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <RiseTitle text={mode === 'login' ? 'Welcome back' : 'Create account'} />
+          <p className="cb-muted mt-1.5 text-sm">
             {mode === 'login'
-              ? 'Enter your credentials to access events and bookings.'
-              : 'Register to book tickets and manage your reservations.'}
+              ? 'Enter your credentials to access upcoming events and bookings.'
+              : 'Register to reserve seats and receive interactive E-Ticket passes.'}
           </p>
 
           {error && (
             <div
               role="alert"
-              className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"
+              className="mt-4 rounded-2xl px-4 py-3 text-sm font-semibold"
+              style={{ background: 'var(--cb-down-soft)', color: 'var(--cb-down)' }}
             >
               {error}
             </div>
@@ -147,11 +194,11 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {mode === 'register' && (
               <div>
-                <label htmlFor="auth-name" className="mb-1.5 block text-sm font-medium text-slate-300">
+                <label htmlFor="auth-name" className="cb-muted mb-1.5 block text-xs font-semibold">
                   Full Name
                 </label>
                 <div className="relative">
-                  <UserIcon className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
+                  <UserIcon className="cb-faint pointer-events-none absolute top-3 left-3.5 h-4 w-4" />
                   <input
                     id="auth-name"
                     type="text"
@@ -159,18 +206,18 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Alex Rivera"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none"
+                    className="cb-input pl-10"
                   />
                 </div>
               </div>
             )}
 
             <div>
-              <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium text-slate-300">
+              <label htmlFor="auth-email" className="cb-muted mb-1.5 block text-xs font-semibold">
                 Email Address
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
+                <Mail className="cb-faint pointer-events-none absolute top-3 left-3.5 h-4 w-4" />
                 <input
                   id="auth-email"
                   type="email"
@@ -178,17 +225,17 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none"
+                  className="cb-input pl-10"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="auth-password" className="mb-1.5 block text-sm font-medium text-slate-300">
+              <label htmlFor="auth-password" className="cb-muted mb-1.5 block text-xs font-semibold">
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
+                <Lock className="cb-faint pointer-events-none absolute top-3 left-3.5 h-4 w-4" />
                 <input
                   id="auth-password"
                   type="password"
@@ -197,7 +244,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="At least 6 characters"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 focus:outline-none"
+                  className="cb-input pl-10"
                 />
               </div>
             </div>
@@ -205,7 +252,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 w-full rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-60"
+              className="cb-btn cb-btn-ink mt-2 w-full disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading
                 ? 'Please wait...'

@@ -132,14 +132,14 @@ export function EventShowcaseHero({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
       <WordDrum
         items={items}
         spacing={24}
         autoPlayMs={2000}
         pauseAutoPlay={pauseAutoPlay}
-        heightClass="h-[460px] sm:h-[500px] lg:h-[540px]"
-        className="rounded-3xl border border-slate-800/90 shadow-2xl shadow-indigo-950/50"
+        heightClass="h-[440px] sm:h-[480px] lg:h-[520px]"
+        className="rounded-[26px] border border-[var(--cb-line-2)] shadow-[var(--cb-shadow)]"
         eyebrow="EventHub · Featured Live Lineup"
         onItemAction={handleAction}
         exploreLabel="Browse Full Catalog ↓"

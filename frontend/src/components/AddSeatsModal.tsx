@@ -37,13 +37,15 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
       role="dialog"
       aria-modal="true"
       aria-labelledby="add-seats-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(14,24,32,.36)] p-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl">
+      <div className="cb-float w-full max-w-sm rounded-[26px] p-6">
         <div className="flex items-start justify-between">
           <div>
-            <span className="font-mono text-xs text-emerald-400">{event.eventCode}</span>
-            <h2 id="add-seats-title" className="text-xl font-bold text-white">
+            <span className="font-mono text-xs font-semibold text-[var(--cb-up)]">
+              {event.eventCode}
+            </span>
+            <h2 id="add-seats-title" className="text-xl font-bold">
               Add Seats
             </h2>
           </div>
@@ -51,21 +53,21 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <p className="mt-2 text-sm text-slate-300">
-          {event.name} currently has <strong className="text-white">{event.seatsAvailable}</strong>{' '}
-          seats available.
+        <p className="cb-muted mt-2 text-sm">
+          {event.name} currently has <strong>{event.seatsAvailable}</strong> seats available.
         </p>
 
         {error && (
           <div
             role="alert"
-            className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-sm text-rose-200"
+            className="mt-3 rounded-2xl px-3.5 py-2 text-sm font-semibold"
+            style={{ background: 'var(--cb-down-soft)', color: 'var(--cb-down)' }}
           >
             {error}
           </div>
@@ -73,7 +75,7 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
-            <label htmlFor="seats-to-add" className="mb-1.5 block text-sm font-medium text-slate-300">
+            <label htmlFor="seats-to-add" className="cb-muted mb-1.5 block text-sm font-semibold">
               Additional Seats
             </label>
             <input
@@ -84,22 +86,18 @@ export function AddSeatsModal({ event, onClose, onConfirm }: AddSeatsModalProps)
               required
               value={seats}
               onChange={(e) => setSeats(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-base font-semibold text-white focus:border-emerald-500 focus:outline-none"
+              className="cb-input text-base font-bold"
             />
           </div>
 
           <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-sm font-medium text-slate-300 hover:bg-slate-800"
-            >
+            <button type="button" onClick={onClose} className="cb-btn">
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-60"
+              className="cb-btn cb-btn-ink disabled:opacity-60"
             >
               <PlusCircle className="h-4 w-4" />
               {submitting ? 'Adding...' : 'Add Seats'}

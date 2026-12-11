@@ -15,32 +15,32 @@ const CATEGORY_PALETTE: Record<
   { night: string; starInk: string; paper: string; paperInk: string; stampColor: string }
 > = {
   concert: {
-    night: '#0b0c14',
+    night: '#14202a',
     starInk: '#f4efe6',
-    paper: '#d5d2cb',
-    paperInk: '#161822',
-    stampColor: '#6366f1'
+    paper: '#d6e8f5',
+    paperInk: '#14202a',
+    stampColor: '#2a6f9a'
   },
   conference: {
-    night: '#0a1220',
+    night: '#173f5f',
     starInk: '#e6f1ff',
     paper: '#d4dce6',
     paperInk: '#132033',
     stampColor: '#0284c7'
   },
   sports: {
-    night: '#091512',
+    night: '#1b4332',
     starInk: '#e8faef',
-    paper: '#d2ded7',
+    paper: '#d5eee4',
     paperInk: '#10241c',
-    stampColor: '#059669'
+    stampColor: '#22735c'
   },
   theatre: {
-    night: '#140c10',
+    night: '#26181e',
     starInk: '#f8eedc',
-    paper: '#dfd4c1',
+    paper: '#f5ead2',
     paperInk: '#26181e',
-    stampColor: '#b45309'
+    stampColor: '#85580a'
   }
 };
 
@@ -79,7 +79,12 @@ function shortCategory(category: string): string {
   return map[category.toLowerCase()] ?? category.slice(0, 5).toUpperCase();
 }
 
-export function EventTicketModal({ booking, user, selectedSeats, onClose }: EventTicketModalProps) {
+export function EventTicketModal({
+  booking,
+  user,
+  selectedSeats,
+  onClose
+}: EventTicketModalProps) {
   const isCancelled = booking.status === 'cancelled';
   const palette = CATEGORY_PALETTE[booking.event.category.toLowerCase()] ?? CATEGORY_PALETTE.concert;
   const shortRef = booking.id.slice(0, 8).toUpperCase();
@@ -97,19 +102,19 @@ export function EventTicketModal({ booking, user, selectedSeats, onClose }: Even
       role="dialog"
       aria-modal="true"
       aria-labelledby="eticket-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(14,24,32,.38)] p-4 backdrop-blur-md"
     >
-      <div className="w-full max-w-5xl rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl sm:p-8">
+      <div className="cb-float w-full max-w-5xl rounded-[28px] p-5 sm:p-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-400">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--cb-primary)]">
               <Sparkles className="h-3.5 w-3.5" />
               Interactive E-Ticket Pass
             </div>
-            <h2 id="eticket-modal-title" className="text-xl font-bold text-white">
+            <h2 id="eticket-modal-title" className="text-xl font-bold">
               {booking.event.name}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="cb-muted text-xs">
               Click the pass to flip between the Ticket Stub and VIP Face — drag or click the perforated stub to stamp it.
             </p>
           </div>
@@ -117,13 +122,13 @@ export function EventTicketModal({ booking, user, selectedSeats, onClose }: Even
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-xl border border-slate-800 bg-slate-950 p-2 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="cb-muted grid h-9 w-9 place-items-center rounded-full hover:bg-[var(--cb-well)] hover:text-[var(--cb-text)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-950/75 px-3 py-6 sm:px-6 sm:py-10">
+        <div className="cb-well rounded-[20px] px-3 py-6 sm:px-6 sm:py-10">
           <LunarBoardingPass
             defaultSide="back"
             defaultTorn={isCancelled}
@@ -170,7 +175,7 @@ export function EventTicketModal({ booking, user, selectedSeats, onClose }: Even
             starInk={palette.starInk}
             paper={palette.paper}
             paperInk={palette.paperInk}
-            stampColor={isCancelled ? '#be123c' : palette.stampColor}
+            stampColor={isCancelled ? '#b1412a' : palette.stampColor}
           />
         </div>
       </div>

@@ -309,5 +309,18 @@ describe('App end-to-end user flow', () => {
       expect(screen.getByText('Cancelled')).toBeInTheDocument();
       expect(screen.getByText(/booking cancelled and seats returned/i)).toBeInTheDocument();
     });
+
+    // Switch to Corbel Insights tab and verify Theme & Palette controls
+    await user.click(screen.getByRole('button', { name: /insights/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /event insights/i })).toBeInTheDocument();
+      expect(screen.getByText(/theme & palette studio/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /switch to dark theme/i }));
+    await user.click(screen.getByRole('button', { name: /ocean palette/i }));
+    const rootThemeEl = document.querySelector('[data-theme]');
+    expect(rootThemeEl).toHaveAttribute('data-theme', 'dark');
+    expect(rootThemeEl).toHaveAttribute('data-palette', 'ocean');
   });
 });
