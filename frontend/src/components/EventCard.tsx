@@ -7,30 +7,18 @@ import {
   Ticket,
   Trash2
 } from 'lucide-react';
+import { getCategoryEditorial, getEventBrief, getEventPhoto } from '@/lib/eventMedia';
 import type { EventItem } from '../types';
 
 interface EventCardProps {
   event: EventItem;
   isAdmin: boolean;
+  index?: number;
   onBook: (event: EventItem) => void;
   onEdit: (event: EventItem) => void;
   onDelete: (event: EventItem) => void;
   onAddSeats: (event: EventItem) => void;
 }
-
-const CATEGORY_TILE_BG: Record<string, string> = {
-  concert: 'var(--cb-primary-soft)',
-  conference: 'var(--cb-sea-soft)',
-  sports: 'var(--cb-up-soft)',
-  theatre: 'var(--cb-warn-soft)'
-};
-
-const CATEGORY_TILE_TEXT: Record<string, string> = {
-  concert: 'var(--cb-primary-ink)',
-  conference: 'var(--cb-sea)',
-  sports: 'var(--cb-up)',
-  theatre: 'var(--cb-warn)'
-};
 
 export function formatEventDate(iso: string): string {
   return new Date(iso).toLocaleString(undefined, {
@@ -46,6 +34,7 @@ export function formatEventDate(iso: string): string {
 export function EventCard({
   event,
   isAdmin,
+  index = 0,
   onBook,
   onEdit,
   onDelete,
@@ -55,9 +44,9 @@ export function EventCard({
   const isSoldOut = event.seatsAvailable <= 0;
   const bookDisabled = hasStarted || isSoldOut;
 
-  const key = event.category.toLowerCase();
-  const pillBg = CATEGORY_TILE_BG[key] ?? 'var(--cb-primary-soft)';
-  const pillText = CATEGORY_TILE_TEXT[key] ?? 'var(--cb-primary-ink)';
+  const editorial = getCategoryEditorial(event.category);
+  const photo = getEventPhoto(event, index);
+  const brief = getEventBrief(event);
 
   const bookLabel = hasStarted
     ? 'Event Started'
@@ -66,78 +55,98 @@ export function EventCard({
       : 'Book Tickets';
 
   return (
-    <article className="cb-pane group flex flex-col justify-between p-5 transition-transform duration-300 hover:-translate-y-0.5">
+    <article className="cb-pane group flex flex-col justify-between overflow-hidden transition-all duration-300 hover:-translate-y-1">
       <div>
-        <div className="flex items-start justify-between gap-3">
-          <span
-            className="inline-flex items-center rounded-full px-3 py-0.5 text-xs font-semibold capitalize"
-            style={{ background: pillBg, color: pillText }}
-          >
-            {event.category}
-          </span>
-          <span className="cb-well cb-muted rounded-lg px-2 py-0.5 font-mono text-[11px] font-semibold">
-            {event.eventCode}
-          </span>
-        </div>
+        {/* Unified Grand Event Banner Wrapper */}
+        <div className="relative h-40 w-full overflow-hidden bg-slate-900">
+          <img
+            src={photo}
+            alt={`${event.name} stage showcase`}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-slate-950/35"
+          />
 
-        <h3 className="mt-3 text-lg font-bold tracking-tight">
-          {event.name}
-        </h3>
+          <div className="absolute inset-x-3.5 top-3 flex items-center justify-between gap-2">
+            <span
+              className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize shadow-sm backdrop-blur-md"
+              style={{ background: editorial.badgeBg, color: editorial.badgeText }}
+            >
+              {event.category}
+            </span>
+            <span className="rounded-lg bg-slate-950/65 px-2 py-0.5 font-mono text-[11px] font-semibold text-white/95 ring-1 ring-white/15 backdrop-blur-md">
+              {event.eventCode}
+            </span>
+          </div>
 
-        <div className="cb-muted mt-3 space-y-2 text-sm">
-          <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 shrink-0 text-[var(--cb-primary)]" />
-            <span>{formatEventDate(event.dateTime)}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-[var(--cb-primary)]" />
-            <span className="truncate">{event.venue}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Armchair className="h-4 w-4 shrink-0 text-[var(--cb-primary)]" />
-            <span>
+          <div className="absolute inset-x-3.5 bottom-2.5 flex items-center justify-between gap-2 text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950/65 px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-white/15 backdrop-blur-md">
+              <Armchair className="h-3.5 w-3.5" />
               {isSoldOut ? (
-                <span className="font-semibold" style={{ color: 'var(--cb-down)' }}>
-                  0 seats remaining
-                </span>
+                <span className="text-rose-300">0 seats remaining</span>
               ) : (
-                <span className="font-semibold" style={{ color: 'var(--cb-up)' }}>
-                  {event.seatsAvailable} seats available
-                </span>
+                <span className="text-emerald-300">{event.seatsAvailable} seats available</span>
               )}
             </span>
+
+            {hasStarted && (
+              <span className="rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold text-slate-200 ring-1 ring-white/15">
+                Started
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Event Identity, Brief Description & Venue Schedule */}
+        <div className="p-4 sm:p-5">
+          <h3 className="line-clamp-1 text-[17px] font-bold tracking-tight">{event.name}</h3>
+          <p className="cb-muted mt-1 line-clamp-2 text-xs leading-relaxed">{brief}</p>
+
+          <div className="cb-muted mt-3 space-y-1.5 text-xs">
+            <div className="flex items-center gap-2">
+              <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--cb-primary-ink)]" />
+              <span>{formatEventDate(event.dateTime)}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--cb-primary-ink)]" />
+              <span className="truncate">{event.venue}</span>
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="mt-5 border-t border-[var(--cb-line)] pt-4">
-        <div className="flex items-center justify-between gap-3">
+      {/* Pricing & CTA Footer */}
+      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+        <div className="flex items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-3.5">
           <div>
-            <p className="cb-faint text-[11px] font-semibold uppercase tracking-wider">
+            <p className="cb-faint text-[10px] font-semibold uppercase tracking-wider">
               Ticket Price
             </p>
-            <p className="text-xl font-bold">${event.ticketPrice.toFixed(2)}</p>
+            <p className="text-lg font-bold">${event.ticketPrice.toFixed(2)}</p>
           </div>
 
           <button
             type="button"
             disabled={bookDisabled}
             onClick={() => onBook(event)}
-            className={`cb-btn ${
+            className={`cb-btn h-9 px-4 text-xs ${
               bookDisabled ? 'cursor-not-allowed opacity-45' : 'cb-btn-ink'
             }`}
           >
-            <Ticket className="h-4 w-4" />
+            <Ticket className="h-3.5 w-3.5" />
             {bookLabel}
           </button>
         </div>
 
         {isAdmin && (
-          <div className="mt-3 flex items-center justify-end gap-2 border-t border-dashed border-[var(--cb-line)] pt-3">
+          <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-dashed border-[var(--cb-line)] pt-3">
             <button
               type="button"
               onClick={() => onAddSeats(event)}
-              className="cb-btn cb-btn-sm"
+              className="cb-btn cb-btn-sm h-7 px-2.5 text-xs"
               style={{ color: 'var(--cb-up)' }}
             >
               <PlusCircle className="h-3.5 w-3.5" />
@@ -146,7 +155,7 @@ export function EventCard({
             <button
               type="button"
               onClick={() => onEdit(event)}
-              className="cb-btn cb-btn-sm"
+              className="cb-btn cb-btn-sm h-7 px-2.5 text-xs"
             >
               <Edit3 className="h-3.5 w-3.5" />
               Edit
@@ -154,7 +163,7 @@ export function EventCard({
             <button
               type="button"
               onClick={() => onDelete(event)}
-              className="cb-btn cb-btn-sm"
+              className="cb-btn cb-btn-sm h-7 px-2.5 text-xs"
               style={{ color: 'var(--cb-down)' }}
             >
               <Trash2 className="h-3.5 w-3.5" />

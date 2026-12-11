@@ -44,8 +44,8 @@ export function Navbar({
   onLogout
 }: NavbarProps) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--cb-line)] bg-[var(--cb-bg)]/80 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-[var(--cb-line)] bg-[var(--cb-bg)]/92 backdrop-blur-xl">
+      <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-2.5 px-3 py-2.5 sm:px-5 lg:px-6">
         <button
           type="button"
           onClick={() => onTabChange('events')}

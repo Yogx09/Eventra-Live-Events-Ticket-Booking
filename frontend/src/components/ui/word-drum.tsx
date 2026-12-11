@@ -167,25 +167,36 @@ export function WordDrum({
 
     const draw = () => {
       const step = settings.current.spacing;
-      const radius = (fs * 1.18) / ((step * Math.PI) / 180);
+      const rad = (step * Math.PI) / 180;
+      // Compute cylinder radius so neighbouring ±1 titles clear the active line height cleanly
+      const lineGap = Math.max(fs * 1.45, 36);
+      const radius = rad > 0 ? lineGap / rad : lineGap;
       [...box.children].forEach((node, i) => {
         const t = node as HTMLElement;
         let k = mod(i - pos, n);
         if (k > n / 2) k -= n;
         const a = k * step;
         const off = Math.abs(a);
-        if (off > 95) {
+        if (off > 56) {
           t.style.visibility = "hidden";
+          t.style.opacity = "0";
           return;
         }
         t.style.visibility = "";
-        t.style.transform = `translateY(-50%) translateZ(${(-radius).toFixed(1)}px) rotateX(${(-a).toFixed(2)}deg) translateZ(${radius.toFixed(1)}px)`;
+        const theta = (a * Math.PI) / 180;
+        const y = Math.sin(theta) * radius;
+        const cosT = Math.max(0.25, Math.cos(theta));
+        const sx = 0.92 + 0.08 * cosT;
+        const sy = cosT;
+        t.style.transform = `translate3d(0, calc(-50% + ${y.toFixed(1)}px), 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+        const edgeFade = off <= 34 ? 1 : clamp(1 - (off - 34) / 22, 0, 1);
         t.style.opacity = (
-          Math.cos((Math.min(off, 90) * Math.PI) / 180) ** 1.6 *
-          (off < step / 2 ? 1 : 0.6)
+          cosT ** 2.2 *
+          (off < step / 2 ? 1 : 0.58) *
+          edgeFade
         ).toFixed(3);
         t.style.filter =
-          off < 1 ? "" : `blur(${Math.min(6, off * 0.1).toFixed(2)}px)`;
+          off < 1 ? "" : `blur(${Math.min(5, off * 0.09).toFixed(2)}px)`;
       });
       const at = Math.round(pos);
       while (crossed < at) photo(++crossed, 1);
@@ -536,157 +547,161 @@ export function WordDrum({
         className="absolute inset-0 z-[100] bg-[radial-gradient(60%_50%_at_80%_45%,rgba(15,23,42,0.22),rgba(2,6,23,0.72)_100%),linear-gradient(90deg,rgba(2,6,23,0.86),rgba(2,6,23,0.34)_65%,rgba(2,6,23,0.52)),linear-gradient(0deg,rgba(2,6,23,0.82),rgba(2,6,23,0)_45%)]"
       />
 
-      {eyebrow && (
-        <div className="pointer-events-none absolute top-5 left-6 z-[103] flex items-center gap-2.5 sm:top-6 sm:left-8">
-          <span className="inline-block h-2 w-2 rounded-full bg-indigo-400 shadow-[0_0_12px_rgba(129,140,248,0.9)]" />
-          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-indigo-200/95">
-            {eyebrow}
-          </span>
-        </div>
-      )}
-
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-6 top-1/2 z-[101] h-[1.35em] -translate-y-1/2 border-y border-white/25 text-[clamp(1.5rem,2.9vw,2.75rem)] sm:inset-x-8"
-      />
-      <div className="absolute inset-0 z-[102] [perspective:1100px]">
-        <div
-          ref={drum}
-          className="absolute top-1/2 left-6 text-[clamp(1.5rem,2.9vw,2.75rem)] leading-none font-semibold tracking-[-0.035em] [transform-style:preserve-3d] sm:left-8"
-        >
-          {items.map((it, i) => (
-            <button
-              key={it.id ?? i}
-              type="button"
-              tabIndex={-1}
-              onClick={() => nav.current.to(i)}
-              aria-hidden="true"
-              className="absolute top-0 left-0 max-w-[54vw] origin-center cursor-pointer truncate whitespace-nowrap text-white [backface-visibility:hidden] focus-visible:outline-none lg:max-w-[560px]"
-              style={{ transform: "translateY(-50%)" }}
-            >
-              {it.title}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <p className="pointer-events-none absolute top-5 right-6 z-[103] text-xs font-medium text-slate-200/80 sm:top-6 sm:right-8">
-        <span className="[@media(pointer:coarse)]:hidden">
-          {autoPlayMs > 0 ? (hovered ? "Paused · drag or ↑↓" : "Auto-playing · hover to pause") : "Drag or press ↑↓"}
-        </span>
-        <span className="hidden [@media(pointer:coarse)]:inline">Swipe</span>
-      </p>
-
-      <div className="pointer-events-none absolute bottom-20 left-6 z-[103] sm:left-8 md:top-1/2 md:right-8 md:bottom-auto md:left-auto md:-translate-y-1/2">
-        <div className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 backdrop-blur-md">
-          <p
-            aria-live="polite"
-            className="max-w-[18.5rem] py-[0.05em] text-[13px] leading-[20px] text-slate-100 [clip-path:inset(0_-0.3em)] md:text-right md:text-[14px]"
-          >
-            <span className="sr-only">
-              {safeActive + 1} of {n}: {item.title}.{" "}
+      <div className="pointer-events-none relative z-[102] mx-auto h-full w-full px-3 sm:px-5 lg:px-6">
+        {eyebrow && (
+          <div className="absolute top-5 left-3 z-10 flex items-center gap-2.5 sm:top-6 sm:left-5 lg:left-6">
+            <span className="inline-block h-2 w-2 rounded-full bg-indigo-400 shadow-[0_0_12px_rgba(129,140,248,0.9)]" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-indigo-200/95">
+              {eyebrow}
             </span>
-            <span
-              key={safeActive}
-              className="inline-block animate-[drum-in_0.9s_cubic-bezier(0.22,1,0.36,1)_0.08s_both]"
-              style={{ ["--dir" as string]: dir }}
-            >
-              {item.badge && (
-                <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-300">
-                  {item.badge}
-                </span>
-              )}
-              {item.caption}
-            </span>
-          </p>
-        </div>
-      </div>
+          </div>
+        )}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[103] flex flex-wrap items-center justify-between gap-4 px-6 pb-5 sm:px-8 sm:pb-6">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-3">
-          {onItemAction && (
-            <button
-              type="button"
-              disabled={item.ctaDisabled}
-              onClick={() => onItemAction(item, safeActive)}
-              className="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-400"
+        {/* Drum safe zone clipped strictly between eyebrow (top-14) and caption/CTA row */}
+        <div className="pointer-events-auto absolute inset-x-0 top-14 bottom-40 overflow-hidden md:bottom-20">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 top-1/2 h-[1.35em] -translate-y-1/2 border-y border-white/25 text-[clamp(1.65rem,3.3vw,3.1rem)] sm:inset-x-5 lg:inset-x-6"
+          />
+          <div className="absolute inset-0">
+            <div
+              ref={drum}
+              className="absolute top-1/2 left-3 text-[clamp(1.65rem,3.3vw,3.1rem)] leading-none font-semibold tracking-[-0.035em] sm:left-5 lg:left-6"
             >
-              {item.ctaLabel ?? "Book Tickets"}
-            </button>
-          )}
-          {exploreLabel && onExplore && (
-            <button
-              type="button"
-              onClick={onExplore}
-              className="rounded-full border border-white/25 bg-slate-950/60 px-4 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:border-white/50 hover:bg-white/10"
-            >
-              {exploreLabel}
-            </button>
-          )}
-        </div>
-
-        <div className="pointer-events-auto flex items-center justify-between gap-6">
-          <div className="flex items-center gap-3 md:gap-4">
-            <span
-              aria-hidden="true"
-              className="shrink-0 py-[0.1em] text-[14px] font-medium whitespace-nowrap tabular-nums [clip-path:inset(0_-0.3em)]"
-            >
-              <span
-                key={safeActive}
-                className="inline-block animate-[drum-in_0.9s_cubic-bezier(0.22,1,0.36,1)_both]"
-                style={{ ["--dir" as string]: dir }}
-              >
-                {String(safeActive + 1).padStart(2, "0")}
-              </span>
-              <span className="opacity-60">
-                {" "}
-                / {String(n).padStart(2, "0")}
-              </span>
-            </span>
-            <div className="flex items-center">
               {items.map((it, i) => (
                 <button
                   key={it.id ?? i}
                   type="button"
-                  aria-label={`Show ${it.title}`}
-                  aria-current={i === safeActive ? "true" : undefined}
+                  tabIndex={-1}
                   onClick={() => nav.current.to(i)}
-                  className="group/bar grid h-10 cursor-pointer place-items-center px-[2px] focus-visible:outline-2 md:px-[3px] focus-visible:outline-offset-0 focus-visible:outline-white"
+                  aria-hidden="true"
+                  className="absolute top-0 left-0 max-w-[calc(100vw-2rem)] origin-left cursor-pointer truncate whitespace-nowrap text-white focus-visible:outline-none md:max-w-[calc(100vw-24rem)] lg:max-w-[680px]"
                 >
-                  <span
-                    className={`block h-[2px] rounded-full bg-current transition-[width,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${i === safeActive ? "w-5 opacity-100 md:w-7" : "w-2 opacity-35 group-hover/bar:opacity-70 md:w-3"}`}
-                  />
+                  {it.title}
                 </button>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            {[-1, 1].map((d) => (
-              <button
-                key={d}
-                type="button"
-                aria-label={d < 0 ? "Previous title" : "Next title"}
-                onClick={() => nav.current.step(d)}
-                className="grid size-11 cursor-pointer place-items-center rounded-full border border-current/30 transition-[background-color,border-color,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-current/60 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
+        </div>
+
+        <p className="absolute top-5 right-3 z-10 text-xs font-medium text-slate-200/80 sm:top-6 sm:right-5 lg:right-6">
+          <span className="[@media(pointer:coarse)]:hidden">
+            {autoPlayMs > 0 ? (hovered ? "Paused · drag or ↑↓" : "Auto-playing · hover to pause") : "Drag or press ↑↓"}
+          </span>
+          <span className="hidden [@media(pointer:coarse)]:inline">Swipe</span>
+        </p>
+
+        <div className="absolute bottom-20 left-3 z-10 sm:left-5 md:top-1/2 md:right-5 md:bottom-auto md:left-auto md:-translate-y-1/2 lg:right-6">
+          <div className="rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-3 backdrop-blur-md">
+            <p
+              aria-live="polite"
+              className="max-w-[18.5rem] py-[0.05em] text-[13px] leading-[20px] text-slate-100 [clip-path:inset(0_-0.3em)] md:text-right md:text-[14px]"
+            >
+              <span className="sr-only">
+                {safeActive + 1} of {n}: {item.title}.{" "}
+              </span>
+              <span
+                key={safeActive}
+                className="inline-block animate-[drum-in_0.9s_cubic-bezier(0.22,1,0.36,1)_0.08s_both]"
+                style={{ ["--dir" as string]: dir }}
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  width="16"
-                  height="16"
-                  aria-hidden="true"
-                  className={d < 0 ? "-rotate-90" : "rotate-90"}
-                >
-                  <path
-                    d="M3 8h10M9 4l4 4-4 4"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                {item.badge && (
+                  <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.18em] text-indigo-300">
+                    {item.badge}
+                  </span>
+                )}
+                {item.caption}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="absolute inset-x-3 bottom-0 flex flex-wrap items-center justify-between gap-4 pb-6 sm:inset-x-5 sm:pb-7 lg:inset-x-6">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-3">
+            {onItemAction && (
+              <button
+                type="button"
+                disabled={item.ctaDisabled}
+                onClick={() => onItemAction(item, safeActive)}
+                className="rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-400"
+              >
+                {item.ctaLabel ?? "Book Tickets"}
               </button>
-            ))}
+            )}
+            {exploreLabel && onExplore && (
+              <button
+                type="button"
+                onClick={onExplore}
+                className="rounded-full border border-white/25 bg-slate-950/60 px-4 py-2.5 text-sm font-medium text-white backdrop-blur-md transition hover:border-white/50 hover:bg-white/10"
+              >
+                {exploreLabel}
+              </button>
+            )}
+          </div>
+
+          <div className="pointer-events-auto flex items-center justify-between gap-6">
+            <div className="flex items-center gap-3 md:gap-4">
+              <span
+                aria-hidden="true"
+                className="shrink-0 py-[0.1em] text-[14px] font-medium whitespace-nowrap tabular-nums [clip-path:inset(0_-0.3em)]"
+              >
+                <span
+                  key={safeActive}
+                  className="inline-block animate-[drum-in_0.9s_cubic-bezier(0.22,1,0.36,1)_both]"
+                  style={{ ["--dir" as string]: dir }}
+                >
+                  {String(safeActive + 1).padStart(2, "0")}
+                </span>
+                <span className="opacity-60">
+                  {" "}
+                  / {String(n).padStart(2, "0")}
+                </span>
+              </span>
+              <div className="flex items-center">
+                {items.map((it, i) => (
+                  <button
+                    key={it.id ?? i}
+                    type="button"
+                    aria-label={`Show ${it.title}`}
+                    aria-current={i === safeActive ? "true" : undefined}
+                    onClick={() => nav.current.to(i)}
+                    className="group/bar grid h-10 cursor-pointer place-items-center px-[2px] focus-visible:outline-2 md:px-[3px] focus-visible:outline-offset-0 focus-visible:outline-white"
+                  >
+                    <span
+                      className={`block h-[2px] rounded-full bg-current transition-[width,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${i === safeActive ? "w-5 opacity-100 md:w-7" : "w-2 opacity-35 group-hover/bar:opacity-70 md:w-3"}`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              {[-1, 1].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  aria-label={d < 0 ? "Previous title" : "Next title"}
+                  onClick={() => nav.current.step(d)}
+                  className="grid size-11 cursor-pointer place-items-center rounded-full border border-current/30 transition-[background-color,border-color,scale] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-current/60 hover:bg-current/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-95"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    className={d < 0 ? "-rotate-90" : "rotate-90"}
+                  >
+                    <path
+                      d="M3 8h10M9 4l4 4-4 4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -199,6 +199,7 @@ describe('App end-to-end user flow', () => {
     });
     vi.spyOn(apiClient, 'getMe').mockResolvedValue({ user: sampleUser });
     vi.spyOn(apiClient, 'getEvents').mockResolvedValue({ events: [upcomingEvent] });
+    vi.spyOn(apiClient, 'searchEvents').mockResolvedValue({ events: [upcomingEvent] });
     vi.spyOn(apiClient, 'bookTickets').mockResolvedValue({
       booking: {
         id: 'b-10',
@@ -272,7 +273,18 @@ describe('App end-to-end user flow', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Neon Horizons Concert').length).toBeGreaterThan(0);
       expect(screen.getByText(/featured live lineup/i)).toBeInTheDocument();
+      expect(screen.getByText(/curated experience collections/i)).toBeInTheDocument();
     });
+
+    // Test expandable single Search & Filters button + quick category filter
+    const searchToggle = screen.getByRole('button', { name: /search & filters/i });
+    expect(screen.queryByLabelText(/event name/i)).not.toBeInTheDocument();
+    await user.click(searchToggle);
+    await waitFor(() => {
+      expect(screen.getByLabelText(/event name/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/venue or city/i)).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /close search panel/i }));
 
     await user.click(screen.getByRole('button', { name: /book tickets/i }));
 

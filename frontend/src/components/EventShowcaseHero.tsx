@@ -1,4 +1,5 @@
 import { WordDrum, type DrumItem } from '@/components/ui/word-drum';
+import { getCategoryEditorial, getEventPhoto } from '@/lib/eventMedia';
 import type { EventItem } from '../types';
 import { formatEventDate } from './EventCard';
 
@@ -9,37 +10,13 @@ interface EventShowcaseHeroProps {
   onExploreCatalog: () => void;
 }
 
-const CATEGORY_PHOTOS: Record<string, string[]> = {
-  concert: [
-    'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&h=900&q=85',
-    'https://images.unsplash.com/photo-1762158008312-8cd771498227?auto=format&fit=crop&w=1600&h=900&q=85'
-  ],
-  conference: [
-    'https://images.unsplash.com/photo-1582192730841-2a682d7375f9?auto=format&fit=crop&w=1600&h=900&q=85',
-    'https://images.unsplash.com/photo-1582192493926-93f4847e1323?auto=format&fit=crop&w=1600&h=900&q=85'
-  ],
-  sports: [
-    'https://images.unsplash.com/photo-1549333580-4cb2c5c8e421?auto=format&fit=crop&w=1600&h=900&q=85',
-    'https://images.unsplash.com/photo-1608154119029-53f3c6ad12e4?auto=format&fit=crop&w=1600&h=900&q=85'
-  ],
-  theatre: [
-    'https://images.unsplash.com/photo-1562329265-95a6d7a83440?auto=format&fit=crop&w=1600&h=900&q=85'
-  ],
-  festival: [
-    'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1600&h=900&q=85'
-  ],
-  workshop: [
-    'https://images.unsplash.com/photo-1582192493926-93f4847e1323?auto=format&fit=crop&w=1600&h=900&q=85'
-  ]
-};
-
 const DEFAULT_FALLBACK_ITEMS: DrumItem[] = [
   {
     title: 'Live Concerts',
     alt: 'Concert crowd under illuminated stage lights',
     badge: 'Featured Experience',
     caption: 'Arena tours, synthwave nights, and intimate acoustic sessions.',
-    src: CATEGORY_PHOTOS.concert[0],
+    src: getCategoryEditorial('concert').photos[0],
     ctaLabel: 'Browse Events',
     ctaDisabled: false
   },
@@ -48,7 +25,7 @@ const DEFAULT_FALLBACK_ITEMS: DrumItem[] = [
     alt: 'Keynote speaker on a tech conference stage',
     badge: 'Featured Experience',
     caption: 'Engineering keynotes, hands-on architecture talks, and workshops.',
-    src: CATEGORY_PHOTOS.conference[0],
+    src: getCategoryEditorial('conference').photos[0],
     ctaLabel: 'Browse Events',
     ctaDisabled: false
   },
@@ -57,7 +34,7 @@ const DEFAULT_FALLBACK_ITEMS: DrumItem[] = [
     alt: 'Illuminated sports stadium at night',
     badge: 'Featured Experience',
     caption: 'Championship matchdays under floodlights with live seat selection.',
-    src: CATEGORY_PHOTOS.sports[0],
+    src: getCategoryEditorial('sports').photos[0],
     ctaLabel: 'Browse Events',
     ctaDisabled: false
   },
@@ -66,16 +43,11 @@ const DEFAULT_FALLBACK_ITEMS: DrumItem[] = [
     alt: 'Classic theatre stage with red velvet curtains',
     badge: 'Featured Experience',
     caption: 'Opening-night dramas, orchestral scores, and stage premieres.',
-    src: CATEGORY_PHOTOS.theatre[0],
+    src: getCategoryEditorial('theatre').photos[0],
     ctaLabel: 'Browse Events',
     ctaDisabled: false
   }
 ];
-
-function photoForEvent(event: EventItem, idx: number): string {
-  const pool = CATEGORY_PHOTOS[event.category.toLowerCase()] ?? CATEGORY_PHOTOS.concert;
-  return pool[idx % pool.length];
-}
 
 const TRAILING_STOPWORDS = new Set(['by', 'at', 'of', 'in', 'on', 'for', 'the', 'and', '&']);
 
@@ -105,7 +77,7 @@ export function EventShowcaseHero({
           const soldOut = evt.seatsAvailable <= 0;
           return {
             id: evt.id,
-            src: photoForEvent(evt, idx),
+            src: getEventPhoto(evt, idx),
             alt: `${evt.name} at ${evt.venue}`,
             title: compactDrumTitle(evt.name),
             badge: `${evt.category.toUpperCase()} · ${evt.eventCode}`,
@@ -132,14 +104,14 @@ export function EventShowcaseHero({
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
+    <div className="relative z-0 isolate w-full">
       <WordDrum
         items={items}
         spacing={24}
         autoPlayMs={2000}
         pauseAutoPlay={pauseAutoPlay}
-        heightClass="h-[320px] sm:h-[360px] lg:h-[400px]"
-        className="rounded-[24px] border border-[var(--cb-line-2)] shadow-[var(--cb-shadow)]"
+        heightClass="h-[64svh] min-h-[450px] max-h-[600px]"
+        className="w-full border-b border-[var(--cb-line)]"
         eyebrow="EventHub · Featured Live Lineup"
         onItemAction={handleAction}
         exploreLabel="Browse Full Catalog ↓"
