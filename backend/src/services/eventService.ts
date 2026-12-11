@@ -6,6 +6,13 @@ import {
   ConflictError,
   NotFoundError
 } from '../utils/errors';
+import {
+  parseBoundaryDate,
+  parseIsoDateTime,
+  requireNonEmptyString,
+  requireNonNegativePrice,
+  requireNonNegativeWholeNumber
+} from '../utils/validators';
 
 interface EventRow {
   id: string;
@@ -51,56 +58,6 @@ export interface SearchEventsQuery {
   includePast?: boolean;
 }
 
-const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-
-function parseIsoDateTime(value: unknown, fieldName: string): string {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new BadRequestError(`${fieldName} is required and must be a valid date-time`);
-  }
-  const parsed = new Date(value.trim());
-  if (Number.isNaN(parsed.getTime())) {
-    throw new BadRequestError(`${fieldName} must be a valid ISO date-time string`);
-  }
-  return parsed.toISOString();
-}
-
-function parseBoundaryDate(value: string, endOfDay: boolean): string {
-  const trimmed = value.trim();
-  if (DATE_ONLY_REGEX.test(trimmed)) {
-    const iso = endOfDay ? `${trimmed}T23:59:59.999Z` : `${trimmed}T00:00:00.000Z`;
-    const parsed = new Date(iso);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed.toISOString();
-    }
-  }
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) {
-    throw new BadRequestError('Invalid date filter format');
-  }
-  return parsed.toISOString();
-}
-
-function requireNonEmptyString(value: unknown, fieldName: string): string {
-  if (typeof value !== 'string' || !value.trim()) {
-    throw new BadRequestError(`${fieldName} is required`);
-  }
-  return value.trim();
-}
-
-function requireValidPrice(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    throw new BadRequestError('ticketPrice must be a non-negative number');
-  }
-  return Math.round(value * 100) / 100;
-}
-
-function requireValidSeats(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
-    throw new BadRequestError('seatsAvailable must be a non-negative whole number');
-  }
-  return value;
-}
-
 export class EventService {
   private readonly db: DatabaseSync;
 
@@ -114,8 +71,8 @@ export class EventService {
     const venue = requireNonEmptyString(input.venue, 'venue');
     const category = requireNonEmptyString(input.category, 'category').toLowerCase();
     const dateTime = parseIsoDateTime(input.dateTime, 'dateTime');
-    const ticketPrice = requireValidPrice(input.ticketPrice);
-    const seatsAvailable = requireValidSeats(input.seatsAvailable);
+    const ticketPrice = requireNonNegativePrice(input.ticketPrice, 'ticketPrice');
+    const seatsAvailable = requireNonNegativeWholeNumber(input.seatsAvailable, 'seatsAvailable');
 
     this.assertUniqueEventCode(eventCode);
 
@@ -255,11 +212,11 @@ export class EventService {
         : existing.dateTime;
     const ticketPrice =
       input.ticketPrice !== undefined
-        ? requireValidPrice(input.ticketPrice)
+        ? requireNonNegativePrice(input.ticketPrice, 'ticketPrice')
         : existing.ticketPrice;
     const seatsAvailable =
       input.seatsAvailable !== undefined
-        ? requireValidSeats(input.seatsAvailable)
+        ? requireNonNegativeWholeNumber(input.seatsAvailable, 'seatsAvailable')
         : existing.seatsAvailable;
 
     this.assertUniqueEventCode(eventCode, id);

@@ -13,6 +13,7 @@ import {
   ForbiddenError,
   NotFoundError
 } from '../utils/errors';
+import { requirePositiveWholeNumber } from '../utils/validators';
 import type { EventService } from './eventService';
 
 interface BookingRow {
@@ -49,10 +50,7 @@ export class BookingService {
   }
 
   public bookTickets(userId: string, eventId: string, rawTickets: unknown): BookTicketsResult {
-    if (typeof rawTickets !== 'number' || !Number.isInteger(rawTickets) || rawTickets < 1) {
-      throw new BadRequestError('tickets must be a whole number of at least 1');
-    }
-    const tickets = rawTickets;
+    const tickets = requirePositiveWholeNumber(rawTickets, 'tickets');
 
     return runInTransaction(this.db, () => {
       const event = this.eventService.getEventById(eventId);
@@ -107,9 +105,7 @@ export class BookingService {
   }
 
   public addSeats(eventId: string, rawSeats: unknown): EventRecord {
-    if (typeof rawSeats !== 'number' || !Number.isInteger(rawSeats) || rawSeats < 1) {
-      throw new BadRequestError('seats must be a whole number of at least 1');
-    }
+    const seats = requirePositiveWholeNumber(rawSeats, 'seats');
 
     return runInTransaction(this.db, () => {
       this.eventService.getEventById(eventId);
@@ -120,7 +116,7 @@ export class BookingService {
            SET seats_available = seats_available + ?, updated_at = ?
            WHERE id = ?`
         )
-        .run(rawSeats, new Date().toISOString(), eventId);
+        .run(seats, new Date().toISOString(), eventId);
 
       return this.eventService.getEventById(eventId);
     });
