@@ -269,7 +269,8 @@ describe('App end-to-end user flow', () => {
     await user.click(screen.getByRole('button', { name: /^sign in$/i }));
 
     await waitFor(() => {
-      expect(screen.getByText('Neon Horizons Concert')).toBeInTheDocument();
+      expect(screen.getAllByText('Neon Horizons Concert').length).toBeGreaterThan(0);
+      expect(screen.getByText(/featured live lineup/i)).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('button', { name: /book tickets/i }));

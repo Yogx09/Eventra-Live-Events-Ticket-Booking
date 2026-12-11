@@ -7,6 +7,7 @@ import { BookTicketModal } from './components/BookTicketModal';
 import { EventCard } from './components/EventCard';
 import { EventFilters } from './components/EventFilters';
 import { EventFormModal } from './components/EventFormModal';
+import { EventShowcaseHero } from './components/EventShowcaseHero';
 import { EventTicketModal } from './components/EventTicketModal';
 import { MyBookingsView } from './components/MyBookingsView';
 import { Navbar } from './components/Navbar';
@@ -50,6 +51,7 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<'events' | 'bookings'>('events');
   const [events, setEvents] = useState<EventItem[]>([]);
+  const [heroEvents, setHeroEvents] = useState<EventItem[]>([]);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [filters, setFilters] = useState<EventSearchFilters>(INITIAL_FILTERS);
   const [loadingEvents, setLoadingEvents] = useState(false);
@@ -78,6 +80,7 @@ export function App() {
     setToken(null);
     setUser(null);
     setEvents([]);
+    setHeroEvents([]);
     setBookings([]);
     setActiveTab('events');
   }, []);
@@ -120,6 +123,9 @@ export function App() {
         ? await apiClient.searchEvents(token, filters)
         : await apiClient.getEvents(token, filters.includePast);
       setEvents(data.events);
+      if (!hasSearchCriteria(filters)) {
+        setHeroEvents(data.events);
+      }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         handleLogout();
@@ -166,6 +172,7 @@ export function App() {
     if (!token) return;
     const res = await apiClient.bookTickets(token, eventId, tickets);
     setEvents((prev) => prev.map((e) => (e.id === eventId ? res.event : e)));
+    setHeroEvents((prev) => prev.map((e) => (e.id === eventId ? res.event : e)));
     showToast('success', `Booked ${tickets} ticket(s) for ${res.event.name}!`);
     setTicketModalBooking({
       ...res.booking,
@@ -206,6 +213,7 @@ export function App() {
     try {
       await apiClient.deleteEvent(token, event.id);
       setEvents((prev) => prev.filter((e) => e.id !== event.id));
+      setHeroEvents((prev) => prev.filter((e) => e.id !== event.id));
       showToast('success', `Deleted "${event.name}"`);
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Failed to delete event');
@@ -216,6 +224,7 @@ export function App() {
     if (!token) return;
     const res = await apiClient.addSeats(token, eventId, seats);
     setEvents((prev) => prev.map((e) => (e.id === eventId ? res.event : e)));
+    setHeroEvents((prev) => prev.map((e) => (e.id === eventId ? res.event : e)));
     showToast('success', `Added ${seats} seat(s) to ${res.event.name}`);
   }
 
@@ -227,6 +236,7 @@ export function App() {
         prev.map((b) => (b.id === bookingId ? { ...b, status: 'cancelled' } : b))
       );
       setEvents((prev) => prev.map((e) => (e.id === res.event.id ? res.event : e)));
+      setHeroEvents((prev) => prev.map((e) => (e.id === res.event.id ? res.event : e)));
       showToast('success', 'Booking cancelled and seats returned.');
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Could not cancel booking');
@@ -283,7 +293,17 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      {activeTab === 'events' && (
+        <EventShowcaseHero
+          events={heroEvents.length > 0 ? heroEvents : events}
+          onBookEvent={setBookingTarget}
+          onExploreCatalog={() => {
+            document.getElementById('events-catalog')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+      )}
+
+      <main id="events-catalog" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {activeTab === 'events' ? (
           <div className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
