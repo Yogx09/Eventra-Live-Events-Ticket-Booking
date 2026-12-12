@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { DbClient } from '../db/database';
-import type { InterestWithEvent, ReminderOffset } from '../types/models';
+import type { EventSalesStatus, InterestWithEvent, ReminderOffset } from '../types/models';
 import { BadRequestError } from '../utils/errors';
 import type { EventService } from './eventService';
 
@@ -19,6 +19,8 @@ interface InterestJoinRow {
   event_date_time: string;
   event_ticket_price: number;
   event_seats_available: number;
+  event_status?: EventSalesStatus;
+  event_on_sale_at?: string | null;
   event_created_at: string;
   event_updated_at: string;
 }
@@ -39,6 +41,8 @@ function mapInterestRow(row: InterestJoinRow): InterestWithEvent {
       dateTime: row.event_date_time,
       ticketPrice: row.event_ticket_price,
       seatsAvailable: row.event_seats_available,
+      status: row.event_status === 'coming_soon' ? 'coming_soon' : 'on_sale',
+      onSaleAt: row.event_on_sale_at ?? null,
       createdAt: row.event_created_at,
       updatedAt: row.event_updated_at
     }
@@ -69,6 +73,8 @@ const INTEREST_SELECT = `
     e.date_time AS event_date_time,
     e.ticket_price AS event_ticket_price,
     e.seats_available AS event_seats_available,
+    e.status AS event_status,
+    e.on_sale_at AS event_on_sale_at,
     e.created_at AS event_created_at,
     e.updated_at AS event_updated_at
   FROM interests i

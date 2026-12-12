@@ -54,18 +54,21 @@ export function EventCard({
 }: EventCardProps) {
   const countdown = formatCountdown(event.dateTime);
   const hasStarted = countdown.hasStarted;
-  const isSoldOut = event.seatsAvailable <= 0;
-  const bookDisabled = hasStarted || isSoldOut;
+  const isComingSoon = event.status === 'coming_soon';
+  const isSoldOut = !isComingSoon && event.seatsAvailable <= 0;
+  const bookDisabled = hasStarted || isSoldOut || isComingSoon;
 
   const editorial = getCategoryEditorial(event.category);
   const photo = getEventPhoto(event, index);
   const brief = getEventBrief(event);
 
-  const bookLabel = hasStarted
-    ? 'Event Started'
-    : isSoldOut
-      ? 'Sold Out'
-      : 'Book Tickets';
+  const bookLabel = isComingSoon
+    ? 'Coming Soon'
+    : hasStarted
+      ? 'Event Started'
+      : isSoldOut
+        ? 'Sold Out'
+        : 'Book Tickets';
 
   return (
     <article className="cb-pane group flex flex-col justify-between overflow-hidden transition-all duration-300 hover:-translate-y-1">

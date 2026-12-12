@@ -111,7 +111,52 @@ export async function seedDatabase(
       category: 'conference',
       dateTime: daysFromNowIso(-3, 14),
       ticketPrice: 50,
-      seatsAvailable: 20
+      seatsAvailable: 20,
+      status: 'on_sale' as const
+    },
+    {
+      eventCode: 'DROP-2026-01',
+      name: 'Solaris World Stadium Tour',
+      venue: 'MetLife Stadium, New Jersey',
+      category: 'concert',
+      dateTime: daysFromNowIso(45, 20),
+      ticketPrice: 95,
+      seatsAvailable: 0,
+      status: 'coming_soon' as const,
+      onSaleAt: daysFromNowIso(14, 15)
+    },
+    {
+      eventCode: 'DROP-2026-02',
+      name: 'NextGen Quantum & Robotics Expo',
+      venue: 'Seattle Convention Center, WA',
+      category: 'conference',
+      dateTime: daysFromNowIso(58, 9),
+      ticketPrice: 220,
+      seatsAvailable: 0,
+      status: 'coming_soon' as const,
+      onSaleAt: daysFromNowIso(20, 16)
+    },
+    {
+      eventCode: 'DROP-2026-03',
+      name: 'Champions Cup All-Star Weekend',
+      venue: 'Madison Square Garden, New York',
+      category: 'sports',
+      dateTime: daysFromNowIso(52, 19),
+      ticketPrice: 140,
+      seatsAvailable: 0,
+      status: 'coming_soon' as const,
+      onSaleAt: daysFromNowIso(18, 14)
+    },
+    {
+      eventCode: 'DROP-2026-04',
+      name: 'Phantom Symphony: Centennial Gala',
+      venue: 'Symphony Hall, Boston',
+      category: 'theatre',
+      dateTime: daysFromNowIso(70, 20),
+      ticketPrice: 110,
+      seatsAvailable: 0,
+      status: 'coming_soon' as const,
+      onSaleAt: daysFromNowIso(24, 17)
     }
   ];
 

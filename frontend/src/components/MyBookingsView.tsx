@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Clock,
   Heart,
+  Lock,
   MapPin,
   QrCode,
   Share2,
@@ -78,9 +79,13 @@ export function MyBookingsView({
       }
     }
     for (const i of interests) {
-      const c = formatCountdown(i.event.dateTime);
+      const targetDate =
+        i.event.status === 'coming_soon' && i.event.onSaleAt
+          ? i.event.onSaleAt
+          : i.event.dateTime;
+      const c = formatCountdown(targetDate);
       if (!c.hasStarted && c.isSoon && !confirmedEventIds.has(i.eventId)) {
-        candidates.push({ kind: 'interest', dateTime: i.event.dateTime, interest: i });
+        candidates.push({ kind: 'interest', dateTime: targetDate, interest: i });
       }
     }
 
@@ -213,9 +218,11 @@ export function MyBookingsView({
               <p className="cb-muted text-xs">
                 {nextAlert.kind === 'booking'
                   ? `${nextAlert.booking.event.venue} · ${formatEventDate(nextAlert.dateTime)}`
-                  : `${nextAlert.interest.event.venue} · ${
-                      nextAlert.interest.event.seatsAvailable
-                    } seats remaining`}
+                  : nextAlert.interest.event.status === 'coming_soon'
+                    ? `${nextAlert.interest.event.venue} · Presale drop alert`
+                    : `${nextAlert.interest.event.venue} · ${
+                        nextAlert.interest.event.seatsAvailable
+                      } seats remaining`}
               </p>
             </div>
           </div>
@@ -248,6 +255,7 @@ export function MyBookingsView({
               </button>
             ) : (
               onBookEvent &&
+              nextAlert.interest.event.status !== 'coming_soon' &&
               nextAlert.interest.event.seatsAvailable > 0 && (
                 <button
                   type="button"
@@ -342,8 +350,10 @@ export function MyBookingsView({
                 <div className="grid gap-4 md:grid-cols-2">
                   {interests.map((interest) => {
                     const evt = interest.event;
+                    const isComingSoon = evt.status === 'coming_soon';
                     const countdown = formatCountdown(evt.dateTime);
-                    const isSoldOut = evt.seatsAvailable <= 0;
+                    const dropCountdown = evt.onSaleAt ? formatCountdown(evt.onSaleAt) : null;
+                    const isSoldOut = !isComingSoon && evt.seatsAvailable <= 0;
                     const alreadyBooked = confirmedEventIds.has(evt.id);
                     const isBusy = updatingInterestId === evt.id;
 
@@ -367,7 +377,9 @@ export function MyBookingsView({
                                   }}
                                 >
                                   <Clock className="h-3 w-3" />
-                                  {countdown.label}
+                                  {isComingSoon && dropCountdown && !dropCountdown.hasStarted
+                                    ? `Drops ${dropCountdown.shortLabel.toLowerCase()}`
+                                    : countdown.label}
                                 </span>
                                 {alreadyBooked && (
                                   <span
@@ -385,16 +397,29 @@ export function MyBookingsView({
                               <h3 className="mt-1 text-lg font-bold">{evt.name}</h3>
                             </div>
 
-                            <span
-                              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                              style={{
-                                background: isSoldOut ? 'var(--cb-down-soft)' : 'var(--cb-up-soft)',
-                                color: isSoldOut ? 'var(--cb-down)' : 'var(--cb-up)'
-                              }}
-                            >
-                              <Armchair className="h-3.5 w-3.5" />
-                              {isSoldOut ? 'Sold Out' : `${evt.seatsAvailable} left`}
-                            </span>
+                            {isComingSoon ? (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                style={{
+                                  background: 'var(--cb-warn-soft)',
+                                  color: 'var(--cb-warn)'
+                                }}
+                              >
+                                <Lock className="h-3.5 w-3.5" />
+                                Coming Soon · Not On Sale
+                              </span>
+                            ) : (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                                style={{
+                                  background: isSoldOut ? 'var(--cb-down-soft)' : 'var(--cb-up-soft)',
+                                  color: isSoldOut ? 'var(--cb-down)' : 'var(--cb-up)'
+                                }}
+                              >
+                                <Armchair className="h-3.5 w-3.5" />
+                                {isSoldOut ? 'Sold Out' : `${evt.seatsAvailable} left`}
+                              </span>
+                            )}
                           </div>
 
                           <div className="cb-muted mt-3 space-y-1.5 text-sm">
@@ -406,13 +431,19 @@ export function MyBookingsView({
                               <MapPin className="h-4 w-4 text-[var(--cb-primary)]" />
                               <span>{evt.venue}</span>
                             </div>
+                            {isComingSoon && evt.onSaleAt && (
+                              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--cb-warn)]">
+                                <Lock className="h-3.5 w-3.5" />
+                                <span>Tickets open {formatEventDate(evt.onSaleAt)}</span>
+                              </div>
+                            )}
                           </div>
 
                           {/* Reminder Lead-Time Picker */}
                           <div className="cb-well mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
                               <BellRing className="h-3.5 w-3.5 text-[var(--cb-warn)]" />
-                              Remind me
+                              {isComingSoon ? 'Drop alert timing' : 'Remind me'}
                             </span>
                             <select
                               aria-label={`Reminder timing for ${evt.name}`}
@@ -467,16 +498,25 @@ export function MyBookingsView({
                             {onBookEvent && (
                               <button
                                 type="button"
-                                disabled={countdown.hasStarted || isSoldOut}
+                                disabled={isComingSoon || countdown.hasStarted || isSoldOut}
                                 onClick={() => onBookEvent(evt)}
                                 className={`cb-btn cb-btn-sm ${
-                                  countdown.hasStarted || isSoldOut
+                                  isComingSoon || countdown.hasStarted || isSoldOut
                                     ? 'cursor-not-allowed opacity-45'
                                     : 'cb-btn-ink'
                                 }`}
                               >
-                                <Ticket className="h-3.5 w-3.5" />
-                                Book Tickets
+                                {isComingSoon ? (
+                                  <>
+                                    <Lock className="h-3.5 w-3.5" />
+                                    Not On Sale Yet
+                                  </>
+                                ) : (
+                                  <>
+                                    <Ticket className="h-3.5 w-3.5" />
+                                    Book Tickets
+                                  </>
+                                )}
                               </button>
                             )}
 

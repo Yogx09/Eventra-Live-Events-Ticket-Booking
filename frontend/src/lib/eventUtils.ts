@@ -1,4 +1,4 @@
-import type { ReminderOffset } from '../types';
+import type { EventSalesStatus, ReminderOffset } from '../types';
 
 export interface CountdownSummary {
   label: string;
@@ -72,16 +72,26 @@ export interface CalendarEventInput {
   venue: string;
   category: string;
   dateTime: string;
+  status?: EventSalesStatus;
+  onSaleAt?: string | null;
 }
 
 export function buildEventIcs(
   event: CalendarEventInput,
   reminderOffset: ReminderOffset = '24h'
 ): string {
-  const start = new Date(event.dateTime);
-  const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+  const isDropAlert = event.status === 'coming_soon' && Boolean(event.onSaleAt);
+  const start = new Date(isDropAlert ? event.onSaleAt! : event.dateTime);
+  const end = new Date(start.getTime() + (isDropAlert ? 30 : 120) * 60 * 1000);
   const trigger =
     REMINDER_OPTIONS.find((o) => o.value === reminderOffset)?.trigger ?? '-P1D';
+
+  const summary = isDropAlert
+    ? `TICKET DROP: ${event.name} (${event.eventCode})`
+    : `${event.name} (${event.eventCode})`;
+  const description = isDropAlert
+    ? `EventHub presale ticket drop alert for ${event.name} at ${event.venue}.`
+    : `EventHub ${event.category} reminder for ${event.name} at ${event.venue}.`;
 
   return [
     'BEGIN:VCALENDAR',
@@ -93,13 +103,13 @@ export function buildEventIcs(
     `DTSTAMP:${toIcsUtc(new Date())}`,
     `DTSTART:${toIcsUtc(start)}`,
     `DTEND:${toIcsUtc(end)}`,
-    `SUMMARY:${escapeIcs(`${event.name} (${event.eventCode})`)}`,
+    `SUMMARY:${escapeIcs(summary)}`,
     `LOCATION:${escapeIcs(event.venue)}`,
-    `DESCRIPTION:${escapeIcs(`EventHub ${event.category} reminder for ${event.name} at ${event.venue}.`)}`,
+    `DESCRIPTION:${escapeIcs(description)}`,
     'BEGIN:VALARM',
     `TRIGGER:${trigger}`,
     'ACTION:DISPLAY',
-    `DESCRIPTION:${escapeIcs(`Reminder: ${event.name} starts soon!`)}`,
+    `DESCRIPTION:${escapeIcs(`Reminder: ${event.name} ${isDropAlert ? 'tickets drop soon!' : 'starts soon!'}`)}`,
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR'

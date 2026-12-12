@@ -58,6 +58,10 @@ export class BookingService {
     return this.db.transaction(async (tx) => {
       const event = await this.eventService.getEventById(eventId, tx);
 
+      if (event.status === 'coming_soon') {
+        throw new BadRequestError('Tickets for this upcoming event are not on sale yet');
+      }
+
       if (new Date(event.dateTime).getTime() <= Date.now()) {
         throw new BadRequestError('Cannot book tickets for an event that has already started or passed');
       }

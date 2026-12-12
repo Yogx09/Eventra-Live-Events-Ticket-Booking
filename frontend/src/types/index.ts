@@ -8,6 +8,8 @@ export interface User {
   createdAt: string;
 }
 
+export type EventSalesStatus = 'on_sale' | 'coming_soon';
+
 export interface EventItem {
   id: string;
   eventCode: string;
@@ -17,6 +19,8 @@ export interface EventItem {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  status?: EventSalesStatus;
+  onSaleAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +65,8 @@ export interface EventPayload {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  status?: EventSalesStatus;
+  onSaleAt?: string | null;
 }
 
 export type ReminderOffset = '1h' | '24h' | '3d' | '7d';

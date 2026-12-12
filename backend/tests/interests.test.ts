@@ -6,6 +6,7 @@ import { createTempDbPath } from './helpers/testDb';
 describe('Interested Events & Reminders API', () => {
   let instance: AppInstance;
   let cleanup: () => void;
+  let adminToken: string;
   let userToken: string;
   let otherUserToken: string;
   let futureEventId: string;
@@ -24,7 +25,7 @@ describe('Interested Events & Reminders API', () => {
     const adminLogin = await request(instance.app)
       .post('/api/auth/login')
       .send({ email: 'admin@test.com', password: 'AdminPass1!' });
-    const adminToken = adminLogin.body.token as string;
+    adminToken = adminLogin.body.token as string;
 
     const evtRes = await request(instance.app)
       .post('/api/events')
@@ -130,5 +131,64 @@ describe('Interested Events & Reminders API', () => {
       .set('Authorization', `Bearer ${userToken}`);
     expect(myRes.status).toBe(200);
     expect(myRes.body.interests).toHaveLength(0);
+  });
+
+  it('blocks ticket booking on coming_soon drops while allowing interest alerts until admin opens sales', async () => {
+    const onSaleAt = new Date(Date.now() + 14 * 86400_000).toISOString();
+    const createRes = await request(instance.app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'DROP-2026-99',
+        name: 'Solaris Future Arena Tour',
+        venue: 'MetLife Stadium',
+        category: 'concert',
+        dateTime: new Date(Date.now() + 45 * 86400_000).toISOString(),
+        ticketPrice: 95,
+        seatsAvailable: 0,
+        status: 'coming_soon',
+        onSaleAt
+      });
+
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.event.status).toBe('coming_soon');
+    expect(createRes.body.event.onSaleAt).toBe(onSaleAt);
+    const dropId = createRes.body.event.id as string;
+
+    // Booking must be rejected before tickets go on sale
+    const blockedBook = await request(instance.app)
+      .post(`/api/events/${dropId}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 1 });
+    expect(blockedBook.status).toBe(400);
+    expect(blockedBook.body.error).toMatch(/not on sale yet/i);
+
+    // User can still show interest & save a drop alert
+    const interestRes = await request(instance.app)
+      .post(`/api/events/${dropId}/interest`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ reminderOffset: '24h' });
+    expect(interestRes.status).toBe(200);
+    expect(interestRes.body.interest.event.status).toBe('coming_soon');
+
+    // Admin later opens sales for the event
+    const openSalesRes = await request(instance.app)
+      .put(`/api/events/${dropId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ status: 'on_sale', seatsAvailable: 50 });
+    expect(openSalesRes.status).toBe(200);
+    expect(openSalesRes.body.event.status).toBe('on_sale');
+
+    // Now user can book normally and sees updated status in /api/interests/me
+    const bookRes = await request(instance.app)
+      .post(`/api/events/${dropId}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 2 });
+    expect(bookRes.status).toBe(201);
+
+    const listInterests = await request(instance.app)
+      .get('/api/interests/me')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(listInterests.body.interests[0].event.status).toBe('on_sale');
   });
 });

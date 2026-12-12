@@ -5,6 +5,7 @@ import App from '../src/App';
 import { apiClient } from '../src/api/client';
 import { EventCard } from '../src/components/EventCard';
 import { BookTicketModal } from '../src/components/BookTicketModal';
+import { ComingSoonSection } from '../src/components/ComingSoonSection';
 import { EventInsightsView } from '../src/components/EventInsightsView';
 import { MyBookingsView } from '../src/components/MyBookingsView';
 import { buildEventIcs } from '../src/lib/eventUtils';
@@ -509,5 +510,78 @@ describe('Interested events & reminders workflow', () => {
     expect(ics).toContain('BEGIN:VALARM');
     expect(ics).toContain('TRIGGER:-P3D');
     expect(ics).toContain(upcomingEvent.name);
+  });
+
+  it('displays Future Drops section with Notify Me alerts and shows Coming Soon reminders in MyBookingsView without Book action', async () => {
+    const user = userEvent.setup();
+    const onToggleInterest = vi.fn();
+    const futureDrop: EventItem = {
+      ...upcomingEvent,
+      id: 'drop-1',
+      eventCode: 'DROP-2026-01',
+      name: 'Solaris World Stadium Tour',
+      seatsAvailable: 0,
+      status: 'coming_soon',
+      onSaleAt: futureIso(14),
+      dateTime: futureIso(45)
+    };
+
+    const { rerender, unmount } = render(
+      <ComingSoonSection
+        events={[futureDrop]}
+        isAdmin={false}
+        interestMap={new Map()}
+        busyIds={{}}
+        onToggleInterest={onToggleInterest}
+      />
+    );
+
+    expect(screen.getByText(/coming soon & presale drops/i)).toBeInTheDocument();
+    expect(screen.getByText(futureDrop.name)).toBeInTheDocument();
+    const notifyBtn = screen.getByRole('button', { name: /notify me/i });
+    await user.click(notifyBtn);
+    expect(onToggleInterest).toHaveBeenCalledWith(futureDrop);
+
+    const dropInterest: InterestItem = {
+      id: 'int-drop-1',
+      userId: sampleUser.id,
+      eventId: futureDrop.id,
+      reminderOffset: '24h',
+      createdAt: new Date().toISOString(),
+      event: futureDrop
+    };
+
+    rerender(
+      <ComingSoonSection
+        events={[futureDrop]}
+        isAdmin={false}
+        interestMap={new Map([[futureDrop.id, dropInterest]])}
+        busyIds={{}}
+        onToggleInterest={onToggleInterest}
+      />
+    );
+    expect(screen.getByRole('button', { name: /drop alert active/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    unmount();
+
+    render(
+      <MyBookingsView
+        bookings={[]}
+        interests={[dropInterest]}
+        loading={false}
+        onCancelBooking={vi.fn()}
+        onViewTicket={vi.fn()}
+        onBrowseEvents={vi.fn()}
+        onUpdateReminder={vi.fn()}
+        onRemoveInterest={vi.fn()}
+        onBookEvent={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/coming soon · not on sale/i)).toBeInTheDocument();
+    expect(screen.queryByText(/^sold out$/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /not on sale yet/i })).toBeDisabled();
   });
 });

@@ -17,6 +17,8 @@ export interface PublicUser {
   createdAt: string;
 }
 
+export type EventSalesStatus = 'on_sale' | 'coming_soon';
+
 export interface EventRecord {
   id: string;
   eventCode: string;
@@ -26,6 +28,8 @@ export interface EventRecord {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  status: EventSalesStatus;
+  onSaleAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

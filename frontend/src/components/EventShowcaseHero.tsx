@@ -67,7 +67,9 @@ export function EventShowcaseHero({
   onBookEvent,
   onExploreCatalog
 }: EventShowcaseHeroProps) {
-  const upcoming = events.filter((e) => new Date(e.dateTime).getTime() > Date.now());
+  const upcoming = events.filter(
+    (e) => e.status !== 'coming_soon' && new Date(e.dateTime).getTime() > Date.now()
+  );
   const sourceEvents = upcoming.length > 0 ? upcoming : events;
 
   const items: DrumItem[] =

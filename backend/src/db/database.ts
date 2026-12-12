@@ -41,6 +41,8 @@ const SCHEMA_STATEMENTS = [
     date_time TEXT NOT NULL,
     ticket_price REAL NOT NULL CHECK(ticket_price >= 0),
     seats_available INTEGER NOT NULL CHECK(seats_available >= 0),
+    status TEXT NOT NULL CHECK(status IN ('on_sale', 'coming_soon')) DEFAULT 'on_sale',
+    on_sale_at TEXT,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   )`,
@@ -72,6 +74,11 @@ const SCHEMA_STATEMENTS = [
   'CREATE INDEX IF NOT EXISTS idx_interests_user_id ON interests(user_id)'
 ];
 
+const MIGRATION_STATEMENTS = [
+  "ALTER TABLE events ADD COLUMN status TEXT NOT NULL DEFAULT 'on_sale'",
+  'ALTER TABLE events ADD COLUMN on_sale_at TEXT'
+];
+
 /**
  * Local file-backed SQLite client powered by Node's built-in node:sqlite module
  * (loaded lazily so Vercel runtimes configured with Turso never require node:sqlite).
@@ -95,6 +102,13 @@ export class SqliteFileDbClient implements DbClient {
     this.raw.exec('PRAGMA foreign_keys = ON;');
     this.raw.exec('PRAGMA journal_mode = WAL;');
     this.raw.exec(SCHEMA_STATEMENTS.join(';\n') + ';');
+    for (const stmt of MIGRATION_STATEMENTS) {
+      try {
+        this.raw.exec(stmt);
+      } catch {
+        // Ignore when column already exists
+      }
+    }
   }
 
   public async ensureReady(): Promise<void> {
@@ -202,6 +216,13 @@ export class TursoDbClient implements DbClient {
           await this.client.execute('PRAGMA foreign_keys = ON');
           for (const stmt of SCHEMA_STATEMENTS) {
             await this.client.execute(stmt);
+          }
+          for (const stmt of MIGRATION_STATEMENTS) {
+            try {
+              await this.client.execute(stmt);
+            } catch {
+              // Ignore when column already exists
+            }
           }
         } catch (err) {
           this.readyPromise = null;

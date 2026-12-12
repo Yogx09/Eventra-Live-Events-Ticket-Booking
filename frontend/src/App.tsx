@@ -17,6 +17,7 @@ import { AddSeatsModal } from './components/AddSeatsModal';
 import { AuthView } from './components/AuthView';
 import { BookTicketModal, type SelectedSeatsInfo } from './components/BookTicketModal';
 import { CategorySpotlights } from './components/CategorySpotlights';
+import { ComingSoonSection } from './components/ComingSoonSection';
 import { EventCard } from './components/EventCard';
 import { EventFilters } from './components/EventFilters';
 import { EventFormModal } from './components/EventFormModal';
@@ -413,25 +414,40 @@ export function App() {
     [events, interestedOnly, interestMap]
   );
 
+  const onSaleDisplayedEvents = useMemo(
+    () => displayedEvents.filter((e) => e.status !== 'coming_soon'),
+    [displayedEvents]
+  );
+
+  const comingSoonDisplayedEvents = useMemo(
+    () => displayedEvents.filter((e) => e.status === 'coming_soon'),
+    [displayedEvents]
+  );
+
+  const onSaleCatalogBase = useMemo(
+    () => (heroEvents.length > 0 ? heroEvents : events).filter((e) => e.status !== 'coming_soon'),
+    [heroEvents, events]
+  );
+
   const dashboardMetrics = useMemo(() => {
-    const seatsOpen = events.reduce((sum, e) => sum + e.seatsAvailable, 0);
+    const seatsOpen = onSaleCatalogBase.reduce((sum, e) => sum + e.seatsAvailable, 0);
     const ticketsHeld = confirmedBookings.reduce((sum, b) => sum + b.tickets, 0);
     const activeSpend = confirmedBookings.reduce((sum, b) => sum + b.totalPrice, 0);
-    const lowStockCount = events.filter(
+    const lowStockCount = onSaleCatalogBase.filter(
       (e) => new Date(e.dateTime).getTime() > Date.now() && e.seatsAvailable <= 25
     ).length;
-    const avgPrice = events.length
-      ? events.reduce((sum, e) => sum + e.ticketPrice, 0) / events.length
+    const avgPrice = onSaleCatalogBase.length
+      ? onSaleCatalogBase.reduce((sum, e) => sum + e.ticketPrice, 0) / onSaleCatalogBase.length
       : 0;
     return {
-      eventCount: events.length,
+      eventCount: onSaleCatalogBase.length,
       seatsOpen,
       ticketsHeld,
       activeSpend,
       lowStockCount,
       avgPrice
     };
-  }, [events, confirmedBookings]);
+  }, [onSaleCatalogBase, confirmedBookings]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -621,7 +637,7 @@ export function App() {
                   </div>
 
                   <CategorySpotlights
-                    events={heroEvents.length > 0 ? heroEvents : events}
+                    events={onSaleCatalogBase}
                     activeCategory={filters.category}
                     onSelectCategory={(cat) =>
                       setFilters((prev) => ({ ...prev, category: cat }))
@@ -635,8 +651,8 @@ export function App() {
                       setFilters(INITIAL_FILTERS);
                       setInterestedOnly(false);
                     }}
-                    totalResults={displayedEvents.length}
-                    allEvents={heroEvents.length > 0 ? heroEvents : events}
+                    totalResults={onSaleDisplayedEvents.length + comingSoonDisplayedEvents.length}
+                    allEvents={onSaleCatalogBase}
                     interestedOnly={interestedOnly}
                     interestedCount={interests.length}
                     onToggleInterestedOnly={() => setInterestedOnly((prev) => !prev)}
@@ -648,7 +664,7 @@ export function App() {
                         <div key={item} className="cb-pane h-64 animate-pulse" />
                       ))}
                     </div>
-                  ) : displayedEvents.length === 0 ? (
+                  ) : onSaleDisplayedEvents.length === 0 && comingSoonDisplayedEvents.length === 0 ? (
                     <div className="cb-pane px-6 py-16 text-center">
                       <CalendarX2 className="cb-faint mx-auto h-10 w-10" />
                       <h2 className="mt-3 text-lg font-semibold">
@@ -658,32 +674,54 @@ export function App() {
                       </h2>
                       <p className="cb-muted mt-1 text-sm">
                         {interestedOnly
-                          ? 'Mark any upcoming event with the heart button to track reminders here.'
+                          ? 'Mark any upcoming event with the heart or Notify Me button to track reminders here.'
                           : 'Try adjusting your search filters or check back later for new listings.'}
                       </p>
                     </div>
                   ) : (
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                      {displayedEvents.map((event, idx) => {
-                        const saved = interestMap.get(event.id);
-                        return (
-                          <EventCard
-                            key={event.id}
-                            event={event}
-                            index={idx}
-                            isAdmin={user.role === 'admin'}
-                            isInterested={Boolean(saved)}
-                            reminderOffset={saved?.reminderOffset}
-                            interestBusy={Boolean(busyInterestIds[event.id])}
-                            onToggleInterest={handleToggleInterest}
-                            onBook={setBookingTarget}
-                            onEdit={setEditingEvent}
-                            onDelete={handleDeleteEvent}
-                            onAddSeats={setAddSeatsTarget}
-                          />
-                        );
-                      })}
-                    </div>
+                    <>
+                      {onSaleDisplayedEvents.length > 0 && (
+                        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                          {onSaleDisplayedEvents.map((event, idx) => {
+                            const saved = interestMap.get(event.id);
+                            return (
+                              <EventCard
+                                key={event.id}
+                                event={event}
+                                index={idx}
+                                isAdmin={user.role === 'admin'}
+                                isInterested={Boolean(saved)}
+                                reminderOffset={saved?.reminderOffset}
+                                interestBusy={Boolean(busyInterestIds[event.id])}
+                                onToggleInterest={handleToggleInterest}
+                                onBook={setBookingTarget}
+                                onEdit={setEditingEvent}
+                                onDelete={handleDeleteEvent}
+                                onAddSeats={setAddSeatsTarget}
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <ComingSoonSection
+                        events={comingSoonDisplayedEvents}
+                        isAdmin={user.role === 'admin'}
+                        interestMap={interestMap}
+                        busyIds={busyInterestIds}
+                        onToggleInterest={handleToggleInterest}
+                        onViewReminders={() => handleTabChange('bookings')}
+                        onOpenSales={(evt) =>
+                          setEditingEvent({
+                            ...evt,
+                            status: 'on_sale',
+                            seatsAvailable: evt.seatsAvailable > 0 ? evt.seatsAvailable : 100
+                          })
+                        }
+                        onEdit={setEditingEvent}
+                        onDelete={handleDeleteEvent}
+                      />
+                    </>
                   )}
                 </div>
               ) : activeTab === 'bookings' ? (

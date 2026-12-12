@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { DbClient, DbQueryExecutor, SqlValue } from '../db/database';
-import type { EventRecord } from '../types/models';
+import type { EventRecord, EventSalesStatus } from '../types/models';
 import {
   BadRequestError,
   ConflictError,
@@ -23,6 +23,8 @@ interface EventRow {
   date_time: string;
   ticket_price: number;
   seats_available: number;
+  status?: EventSalesStatus;
+  on_sale_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -35,6 +37,8 @@ export interface CreateEventInput {
   dateTime: string;
   ticketPrice: number;
   seatsAvailable: number;
+  status?: EventSalesStatus;
+  onSaleAt?: string | null;
 }
 
 export interface UpdateEventInput {
@@ -45,6 +49,25 @@ export interface UpdateEventInput {
   dateTime?: string;
   ticketPrice?: number;
   seatsAvailable?: number;
+  status?: EventSalesStatus;
+  onSaleAt?: string | null;
+}
+
+function parseEventStatus(raw: unknown, fallback: EventSalesStatus = 'on_sale'): EventSalesStatus {
+  if (raw === undefined || raw === null || raw === '') {
+    return fallback;
+  }
+  if (raw === 'on_sale' || raw === 'coming_soon') {
+    return raw;
+  }
+  throw new BadRequestError("status must be 'on_sale' or 'coming_soon'");
+}
+
+function parseOptionalOnSaleAt(raw: unknown): string | null {
+  if (raw === undefined || raw === null || raw === '') {
+    return null;
+  }
+  return parseIsoDateTime(raw, 'onSaleAt');
 }
 
 export interface SearchEventsQuery {
@@ -73,6 +96,8 @@ export class EventService {
     const dateTime = parseIsoDateTime(input.dateTime, 'dateTime');
     const ticketPrice = requireNonNegativePrice(input.ticketPrice, 'ticketPrice');
     const seatsAvailable = requireNonNegativeWholeNumber(input.seatsAvailable, 'seatsAvailable');
+    const status = parseEventStatus(input.status, 'on_sale');
+    const onSaleAt = parseOptionalOnSaleAt(input.onSaleAt);
 
     await this.assertUniqueEventCode(eventCode);
 
@@ -82,9 +107,22 @@ export class EventService {
     await this.db.run(
       `INSERT INTO events (
         id, event_code, name, venue, category, date_time,
-        ticket_price, seats_available, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, eventCode, name, venue, category, dateTime, ticketPrice, seatsAvailable, now, now]
+        ticket_price, seats_available, status, on_sale_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        eventCode,
+        name,
+        venue,
+        category,
+        dateTime,
+        ticketPrice,
+        seatsAvailable,
+        status,
+        onSaleAt,
+        now,
+        now
+      ]
     );
 
     return this.getEventById(id);
@@ -216,6 +254,14 @@ export class EventService {
       input.seatsAvailable !== undefined
         ? requireNonNegativeWholeNumber(input.seatsAvailable, 'seatsAvailable')
         : existing.seatsAvailable;
+    const status =
+      input.status !== undefined
+        ? parseEventStatus(input.status, existing.status)
+        : existing.status;
+    const onSaleAt =
+      input.onSaleAt !== undefined
+        ? parseOptionalOnSaleAt(input.onSaleAt)
+        : existing.onSaleAt;
 
     await this.assertUniqueEventCode(eventCode, id);
 
@@ -223,7 +269,7 @@ export class EventService {
     await this.db.run(
       `UPDATE events
        SET event_code = ?, name = ?, venue = ?, category = ?,
-           date_time = ?, ticket_price = ?, seats_available = ?, updated_at = ?
+           date_time = ?, ticket_price = ?, seats_available = ?, status = ?, on_sale_at = ?, updated_at = ?
        WHERE id = ?`,
       [
         eventCode,
@@ -233,6 +279,8 @@ export class EventService {
         dateTime,
         ticketPrice,
         seatsAvailable,
+        status,
+        onSaleAt,
         updatedAt,
         id
       ]
@@ -274,6 +322,8 @@ export class EventService {
       dateTime: row.date_time,
       ticketPrice: Number(row.ticket_price),
       seatsAvailable: Number(row.seats_available),
+      status: row.status === 'coming_soon' ? 'coming_soon' : 'on_sale',
+      onSaleAt: row.on_sale_at ?? null,
       createdAt: row.created_at,
       updatedAt: row.updated_at
     };

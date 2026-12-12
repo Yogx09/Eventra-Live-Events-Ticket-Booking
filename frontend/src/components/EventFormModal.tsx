@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import type { EventItem, EventPayload } from '../types';
+import type { EventItem, EventPayload, EventSalesStatus } from '../types';
 
 interface EventFormModalProps {
   initialEvent?: EventItem | null;
@@ -31,6 +31,12 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
   const [seatsAvailable, setSeatsAvailable] = useState(
     initialEvent ? String(initialEvent.seatsAvailable) : '100'
   );
+  const [status, setStatus] = useState<EventSalesStatus>(
+    initialEvent?.status === 'coming_soon' ? 'coming_soon' : 'on_sale'
+  );
+  const [onSaleAtLocal, setOnSaleAtLocal] = useState(
+    initialEvent?.onSaleAt ? toLocalDateTimeInput(initialEvent.onSaleAt) : ''
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,6 +47,8 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
 
     try {
       const isoDate = new Date(dateTimeLocal).toISOString();
+      const isoOnSale =
+        status === 'coming_soon' && onSaleAtLocal ? new Date(onSaleAtLocal).toISOString() : null;
       await onSubmit({
         eventCode: eventCode.trim(),
         name: name.trim(),
@@ -48,7 +56,9 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
         category,
         dateTime: isoDate,
         ticketPrice: Number(ticketPrice),
-        seatsAvailable: Number(seatsAvailable)
+        seatsAvailable: Number(seatsAvailable),
+        status,
+        onSaleAt: isoOnSale
       });
       onClose();
     } catch (err) {
@@ -203,6 +213,46 @@ export function EventFormModal({ initialEvent, onClose, onSubmit }: EventFormMod
                 className="cb-input px-2.5 text-xs"
               />
             </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="evt-status" className="cb-muted mb-1 block text-xs font-semibold">
+                Sales Release Mode
+              </label>
+              <select
+                id="evt-status"
+                value={status}
+                onChange={(e) => {
+                  const next = e.target.value as EventSalesStatus;
+                  setStatus(next);
+                  if (next === 'coming_soon' && seatsAvailable === '100') {
+                    setSeatsAvailable('0');
+                  } else if (next === 'on_sale' && seatsAvailable === '0') {
+                    setSeatsAvailable('100');
+                  }
+                }}
+                className="cb-input"
+              >
+                <option value="on_sale">On Sale Now (Bookable)</option>
+                <option value="coming_soon">Coming Soon · Presale Drop</option>
+              </select>
+            </div>
+
+            {status === 'coming_soon' && (
+              <div>
+                <label htmlFor="evt-onsale" className="cb-muted mb-1 block text-xs font-semibold">
+                  Tickets Drop Date (Optional)
+                </label>
+                <input
+                  id="evt-onsale"
+                  type="datetime-local"
+                  value={onSaleAtLocal}
+                  onChange={(e) => setOnSaleAtLocal(e.target.value)}
+                  className="cb-input px-2.5 text-xs"
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-3 pt-2">
