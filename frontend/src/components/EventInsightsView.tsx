@@ -429,7 +429,7 @@ export function EventInsightsView({
             <RiseTitle text="Event Insights" />
           </div>
           <p className="cb-muted mt-0.5 text-sm">
-            Live seat availability, category mix, and your booking activity across EventHub.
+            Live seat availability, category mix, and your booking activity across Eventra.
           </p>
         </div>
         <button type="button" onClick={onGoToEvents} className="cb-btn cb-btn-ink cb-btn-sm">

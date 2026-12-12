@@ -140,7 +140,7 @@ export function EventTicketModal({
                 ? 'Booking\nVoided'
                 : `Admit\n${booking.tickets} ${booking.tickets === 1 ? 'Guest' : 'Guests'}`
             }
-            eyebrow={'EventHub Official\nLive Access Pass'}
+            eyebrow={'Eventra Official\nLive Access Pass'}
             words={[booking.event.category.toUpperCase(), `$${booking.totalPrice.toFixed(0)}`]}
             notes={[`CODE ${booking.event.eventCode}`, seatNote]}
             passenger={user.name}
@@ -155,7 +155,7 @@ export function EventTicketModal({
             site={booking.event.venue}
             siteMeta={`PAID $${booking.totalPrice.toFixed(2)} · $${booking.event.ticketPrice.toFixed(2)} EA`}
             coordBadge={`REF #${shortRef}`}
-            passLabel="EventHub Pass"
+            passLabel="Eventra Pass"
             holderLabel="Pass holder"
             craftLabel="Event Code"
             fromLabel="Issuer"
@@ -167,7 +167,7 @@ export function EventTicketModal({
             boardingTimeLabel="Doors"
             siteLabel="Venue"
             seq={`PASS ${shortRef} · BOOKED ${formatCompactCodeDate(booking.bookedAt)}`}
-            featuring="EventHub Verified Entry"
+            featuring="Eventra Verified Entry"
             headline={booking.event.category.toUpperCase()}
             stamp={isCancelled ? 'Cancelled' : 'Checked In'}
             sideLabels={['VIP Pass', 'Ticket Stub']}

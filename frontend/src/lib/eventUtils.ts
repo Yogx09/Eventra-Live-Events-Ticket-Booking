@@ -90,16 +90,16 @@ export function buildEventIcs(
     ? `TICKET DROP: ${event.name} (${event.eventCode})`
     : `${event.name} (${event.eventCode})`;
   const description = isDropAlert
-    ? `EventHub presale ticket drop alert for ${event.name} at ${event.venue}.`
-    : `EventHub ${event.category} reminder for ${event.name} at ${event.venue}.`;
+    ? `Eventra presale ticket drop alert for ${event.name} at ${event.venue}.`
+    : `Eventra ${event.category} reminder for ${event.name} at ${event.venue}.`;
 
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//EventHub//Event Reminder//EN',
+    'PRODID:-//Eventra//Event Reminder//EN',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
-    `UID:${event.id}-${event.eventCode}@eventhub.app`,
+    `UID:${event.id}-${event.eventCode}@eventra.app`,
     `DTSTAMP:${toIcsUtc(new Date())}`,
     `DTSTART:${toIcsUtc(start)}`,
     `DTEND:${toIcsUtc(end)}`,

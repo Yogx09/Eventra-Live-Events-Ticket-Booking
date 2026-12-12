@@ -74,7 +74,7 @@ export function AuthView({
           <span className="grid h-9 w-9 place-items-center rounded-[12px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
             <Ticket className="h-4 w-4" />
           </span>
-          <span className="text-base font-bold tracking-tight">EventHub</span>
+          <span className="text-base font-bold tracking-tight">Eventra</span>
         </div>
 
         <ThemeMenu
@@ -90,7 +90,7 @@ export function AuthView({
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold">
               <Ticket className="h-4 w-4" />
-              EventHub Live
+              Eventra Live
             </div>
             <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight">
               Discover live experiences. Book in seconds.

@@ -114,7 +114,7 @@ export function EventShowcaseHero({
         pauseAutoPlay={pauseAutoPlay}
         heightClass="h-[64svh] min-h-[450px] max-h-[600px]"
         className="w-full border-b border-[var(--cb-line)]"
-        eyebrow="EventHub · Featured Live Lineup"
+        eyebrow="Eventra · Featured Live Lineup"
         onItemAction={handleAction}
         exploreLabel="Browse Full Catalog ↓"
         onExplore={onExploreCatalog}

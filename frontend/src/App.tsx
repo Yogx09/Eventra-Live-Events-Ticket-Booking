@@ -362,7 +362,7 @@ export function App() {
   function handleShareEvent(event: EventItem) {
     const shareText = `${event.name} (${event.eventCode}) · ${event.venue} · $${event.ticketPrice.toFixed(
       2
-    )} — Join me on EventHub!`;
+    )} — Join me on Eventra!`;
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
       navigator.clipboard
         .writeText(shareText)

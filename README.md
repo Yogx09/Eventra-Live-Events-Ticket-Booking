@@ -1,6 +1,6 @@
-# EventHub — Full-Stack Event Ticket Booking System
+# Eventra — Full-Stack Event Ticket Booking System
 
-EventHub is a full-stack Event Ticket Booking System built using Test-Driven Development (TDD). It provides a RESTful Node.js/TypeScript backend backed by file-based SQLite (`node:sqlite` locally) and Turso cloud SQLite (`@libsql/client` on Vercel Serverless), paired with a responsive React, TypeScript, and Tailwind CSS single-page application.
+Eventra is a full-stack Event Ticket Booking System built using Test-Driven Development (TDD). It provides a RESTful Node.js/TypeScript backend backed by file-based SQLite (`node:sqlite` locally) and Turso cloud SQLite (`@libsql/client` on Vercel Serverless), paired with a responsive React, TypeScript, and Tailwind CSS single-page application.
 
 **Live Deployed Application:** [https://eventra-rouge-beta.vercel.app](https://eventra-rouge-beta.vercel.app)
 

@@ -57,7 +57,7 @@ export function Navbar({
             <Ticket className="h-4 w-4" />
           </div>
           <div>
-            <span className="text-[16px] font-bold tracking-[-0.02em]">EventHub</span>
+            <span className="text-[16px] font-bold tracking-[-0.02em]">Eventra</span>
             <p className="cb-muted hidden text-[11px] sm:block">Live Events & Ticketing</p>
           </div>
         </button>

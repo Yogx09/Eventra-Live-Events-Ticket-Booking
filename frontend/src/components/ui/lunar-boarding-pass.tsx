@@ -447,7 +447,7 @@ function Rocket({ ink, night, font }: { ink: string; night: string; font: string
         <rect x={448} y={y - R1 + 3} width={116} height={2} fill={night} />
         <rect x={448} y={y + R1 - 5} width={116} height={2} fill={night} />
         <text x={474} y={y + 2.8} fontSize={7.5} letterSpacing={1.9} fill={night} fontFamily={font} fontWeight={700}>
-          EVENTHUB PASS
+          EVENTRA PASS
         </text>
         <rect x={704} y={y - R1} width={12} height={R1 * 2} fill={night} />
         {[448, 500, 548, 564, 594, 605, 617, 642, 667, 692].map((x) => seam(x, R1))}

@@ -12,7 +12,7 @@ async function start(): Promise<void> {
   await seedDatabase(instance.authService, instance.eventService);
 
   const server = instance.app.listen(PORT, () => {
-    console.log(`EventHub API (${instance.db.mode}) running at http://localhost:${PORT}`);
+    console.log(`Eventra API (${instance.db.mode}) running at http://localhost:${PORT}`);
   });
 
   function shutdown(): void {
