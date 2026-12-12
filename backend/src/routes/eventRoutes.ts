@@ -2,6 +2,7 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import type { AuthenticatedRequest } from '../middleware/authMiddleware';
 import type { BookingService } from '../services/bookingService';
 import type { EventService } from '../services/eventService';
+import type { InterestService } from '../services/interestService';
 import { asyncHandler } from '../utils/asyncHandler';
 import { BadRequestError } from '../utils/errors';
 
@@ -20,7 +21,8 @@ export function createEventRouter(
   eventService: EventService,
   bookingService: BookingService,
   authenticate: RequestHandler,
-  requireAdmin: RequestHandler
+  requireAdmin: RequestHandler,
+  interestService?: InterestService
 ): Router {
   const router = Router();
 
@@ -100,6 +102,30 @@ export function createEventRouter(
       res.status(200).json({ event });
     })
   );
+
+  if (interestService) {
+    router.post(
+      '/:id/interest',
+      asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+        const eventId = String(req.params.id);
+        const interest = await interestService.markInterested(
+          req.user!.id,
+          eventId,
+          req.body?.reminderOffset
+        );
+        res.status(200).json({ interest });
+      })
+    );
+
+    router.delete(
+      '/:id/interest',
+      asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+        const eventId = String(req.params.id);
+        const removed = await interestService.removeInterest(req.user!.id, eventId);
+        res.status(200).json({ removed });
+      })
+    );
+  }
 
   return router;
 }

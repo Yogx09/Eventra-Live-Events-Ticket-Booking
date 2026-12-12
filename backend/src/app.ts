@@ -8,9 +8,11 @@ import { errorHandler } from './middleware/errorHandler';
 import { createAuthRouter } from './routes/authRoutes';
 import { createBookingRouter } from './routes/bookingRoutes';
 import { createEventRouter } from './routes/eventRoutes';
+import { createInterestRouter } from './routes/interestRoutes';
 import { AuthService } from './services/authService';
 import { BookingService } from './services/bookingService';
 import { EventService } from './services/eventService';
+import { InterestService } from './services/interestService';
 
 export interface AppConfig {
   dbPath?: string;
@@ -26,6 +28,7 @@ export interface AppInstance {
   authService: AuthService;
   eventService: EventService;
   bookingService: BookingService;
+  interestService: InterestService;
   ensureInitialized: () => Promise<void>;
   close: () => void;
 }
@@ -48,6 +51,7 @@ export function createApp(config: AppConfig = {}): AppInstance {
   const authService = new AuthService(db, jwtSecret);
   const eventService = new EventService(db);
   const bookingService = new BookingService(db, eventService);
+  const interestService = new InterestService(db, eventService);
   const { authenticate, requireAdmin } = createAuthMiddleware(authService);
 
   let initPromise: Promise<void> | null = null;
@@ -87,9 +91,10 @@ export function createApp(config: AppConfig = {}): AppInstance {
   app.use('/api/auth', createAuthRouter(authService, authenticate));
   app.use(
     '/api/events',
-    createEventRouter(eventService, bookingService, authenticate, requireAdmin)
+    createEventRouter(eventService, bookingService, authenticate, requireAdmin, interestService)
   );
   app.use('/api/bookings', createBookingRouter(bookingService, authenticate));
+  app.use('/api/interests', createInterestRouter(interestService, authenticate));
 
   app.use(errorHandler);
 
@@ -99,6 +104,7 @@ export function createApp(config: AppConfig = {}): AppInstance {
     authService,
     eventService,
     bookingService,
+    interestService,
     ensureInitialized,
     close: () => {
       db.close();

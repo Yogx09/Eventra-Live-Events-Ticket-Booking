@@ -55,10 +55,21 @@ const SCHEMA_STATEMENTS = [
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
   )`,
+  `CREATE TABLE IF NOT EXISTS interests (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    event_id TEXT NOT NULL,
+    reminder_offset TEXT NOT NULL CHECK(reminder_offset IN ('1h', '24h', '3d', '7d')) DEFAULT '24h',
+    created_at TEXT NOT NULL,
+    UNIQUE(user_id, event_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
+  )`,
   'CREATE INDEX IF NOT EXISTS idx_events_date_time ON events(date_time)',
   'CREATE INDEX IF NOT EXISTS idx_events_category ON events(category)',
   'CREATE INDEX IF NOT EXISTS idx_bookings_user_id ON bookings(user_id)',
-  'CREATE INDEX IF NOT EXISTS idx_bookings_event_id ON bookings(event_id)'
+  'CREATE INDEX IF NOT EXISTS idx_bookings_event_id ON bookings(event_id)',
+  'CREATE INDEX IF NOT EXISTS idx_interests_user_id ON interests(user_id)'
 ];
 
 /**

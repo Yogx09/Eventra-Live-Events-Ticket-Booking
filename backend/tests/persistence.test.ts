@@ -105,7 +105,7 @@ describe('Persistence across restarts and idempotent database seeding', () => {
         .get('/api/events?includePast=true')
         .set('Authorization', `Bearer ${userLogin.body.token}`);
       expect(eventsRes.status).toBe(200);
-      expect(eventsRes.body.events.length).toBeGreaterThanOrEqual(5);
+      expect(eventsRes.body.events.length).toBeGreaterThanOrEqual(9);
     } finally {
       instance.close();
     }

@@ -20,9 +20,7 @@ export async function seedDatabase(
   await authService.ensureUserWithRole('Alex Rivera', 'user@eventhub.com', 'User@1234', 'user');
 
   const existingEvents = await eventService.listEvents(true);
-  if (existingEvents.length > 0) {
-    return;
-  }
+  const existingCodes = new Set(existingEvents.map((e) => e.eventCode.toUpperCase()));
 
   const sampleEvents = [
     {
@@ -35,6 +33,15 @@ export async function seedDatabase(
       seatsAvailable: 120
     },
     {
+      eventCode: 'CON-2026-06',
+      name: 'Midnight Electric Jazz Festival',
+      venue: 'Blue Note Pavilion, New Orleans',
+      category: 'concert',
+      dateTime: daysFromNowIso(7, 21),
+      ticketPrice: 78,
+      seatsAvailable: 90
+    },
+    {
       eventCode: 'TECH-2026-02',
       name: 'Full-Stack & AI Engineering Summit',
       venue: 'Moscone West, San Francisco',
@@ -42,6 +49,15 @@ export async function seedDatabase(
       dateTime: daysFromNowIso(12, 9),
       ticketPrice: 199,
       seatsAvailable: 300
+    },
+    {
+      eventCode: 'TECH-2026-07',
+      name: 'Global Cloud & Security Live Con',
+      venue: 'Javits Center, New York',
+      category: 'conference',
+      dateTime: daysFromNowIso(15, 10),
+      ticketPrice: 145,
+      seatsAvailable: 160
     },
     {
       eventCode: 'SPT-2026-03',
@@ -53,6 +69,15 @@ export async function seedDatabase(
       seatsAvailable: 45
     },
     {
+      eventCode: 'SPT-2026-08',
+      name: 'Championship Boxing: Main Event',
+      venue: 'T-Mobile Arena, Las Vegas',
+      category: 'sports',
+      dateTime: daysFromNowIso(21, 22),
+      ticketPrice: 180,
+      seatsAvailable: 28
+    },
+    {
       eventCode: 'THT-2026-04',
       name: 'The Glass Orchestra: Live Stage Play',
       venue: 'Royal Lyceum Theatre, New York',
@@ -60,6 +85,15 @@ export async function seedDatabase(
       dateTime: daysFromNowIso(24, 19),
       ticketPrice: 80,
       seatsAvailable: 0
+    },
+    {
+      eventCode: 'THT-2026-09',
+      name: 'Cirque Lumina: Aerial Odyssey',
+      venue: 'Grand Opera House, Miami',
+      category: 'theatre',
+      dateTime: daysFromNowIso(27, 20),
+      ticketPrice: 115,
+      seatsAvailable: 64
     },
     {
       eventCode: 'CON-2026-05',
@@ -82,6 +116,9 @@ export async function seedDatabase(
   ];
 
   for (const evt of sampleEvents) {
+    if (existingCodes.has(evt.eventCode.toUpperCase())) {
+      continue;
+    }
     try {
       await eventService.createEvent(evt);
     } catch {
