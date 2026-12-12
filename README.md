@@ -49,6 +49,9 @@ Eventra is a full-stack Event Ticket Booking System built using Test-Driven Deve
 ### Upcoming Events Dashboard & 3D Featured Hero (`WordDrum`)
 ![Upcoming Events Dashboard](docs/screenshots/dashboard-events.png)
 
+### Coming Soon & Presale Drops (`Notify Me` Alerts)
+![Coming Soon & Presale Drops](docs/screenshots/coming-soon.png)
+
 ### Interactive 3D Seat Map & Booking Modal (`VenueTicketing`)
 ![Ticket Booking Modal](docs/screenshots/booking-modal.png)
 
@@ -171,10 +174,10 @@ Verified against the live Express + SQLite backend and Vite React frontend using
 - **Google Antigravity (Gemini)**: Used as an interactive pair-programming assistant throughout the project lifecycle.
 
 ### How I Used AI
-- **Architecture & Planning**: Brainstormed the REST API endpoint contracts, SQLite schema with foreign-key constraints, `BEGIN IMMEDIATE` transaction boundaries for atomic seat booking/cancellation, and TDD Red-Green-Refactor milestones.
-- **Test-Driven Development**: Generated initial Vitest + Supertest integration test suites (`auth.test.ts`, `events.test.ts`, `bookings.test.ts`, `persistence.test.ts`) before implementing each service and route module, verifying every Red failure prior to writing production code.
-- **Implementation & Refactoring**: Accelerated boilerplate generation for Express routers, TypeScript models, shared input validators (`src/utils/validators.ts`), and React + Tailwind UI components (`AuthView`, `EventCard`, `EventFilters`, modals, and `MyBookingsView`).
-- **Verification & Troubleshooting**: Resolved environment-specific issues (switching from native `better-sqlite3` to Node 24's built-in `node:sqlite`, fixing ARIA `role="tab"` disambiguation in Testing Library queries, and writing an automated Playwright E2E script to verify the live UI and capture screenshots).
+- **Architecture & Planning**: Brainstormed the REST API endpoint contracts, SQLite/Turso schema with foreign-key constraints, `BEGIN IMMEDIATE` transaction boundaries for atomic seat booking/cancellation, the `interests` & `coming_soon` presale-drop lifecycle, and TDD Red-Green-Refactor milestones.
+- **Test-Driven Development**: Generated initial Vitest + Supertest integration test suites (`auth.test.ts`, `events.test.ts`, `bookings.test.ts`, `interests.test.ts`, `persistence.test.ts`) before implementing each service and route module, verifying every Red failure prior to writing production code.
+- **Implementation & Refactoring**: Accelerated boilerplate generation for Express routers, TypeScript models, shared input validators (`src/utils/validators.ts`), the async `node:sqlite` / `@libsql/client` database adapter (`src/db/database.ts`), and React + Tailwind UI components (`AuthView`, `EventCard`, `ComingSoonSection`, `EventFilters`, `EventInsightsView`, `MyBookingsView`, modals, and custom E-Ticket / 3D Seat Map integration).
+- **Verification & Troubleshooting**: Resolved environment-specific issues (switching from native `better-sqlite3` to Node's built-in `node:sqlite` with a `@libsql/client` Turso serverless adapter for Vercel, synchronizing 3D seat map availability with backend seat inventory, fixing ARIA `role="tab"` disambiguation in Testing Library queries, and writing automated Playwright E2E scripts to verify the live deployed application and capture screenshots).
 
 ### Reflection on Impact
 Using an AI coding assistant in a strict Red-Green-Refactor loop significantly accelerated boilerplate and edge-case test authoring while keeping design control in my hands. Writing failing tests first ensured every AI-generated implementation detail—such as preventing role escalation on registration, preserving booking price snapshots, and rejecting post-start cancellations—was verified immediately by automated assertions rather than accepted blindly.
