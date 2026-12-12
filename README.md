@@ -21,6 +21,8 @@ EventHub is a full-stack Event Ticket Booking System built using Test-Driven Dev
   - Enforces whole-number ticket counts (`>= 1` and `<= seatsAvailable`), rejects past events, and freezes `totalPrice` at the ticket price at booking time.
   - Admin-only seat replenishment via `POST /api/events/:id/add-seats`.
   - Owner-only pre-event booking cancellation (`POST /api/bookings/:id/cancel`) that atomically restores seats and rejects duplicate cancellations.
+- **Interested Events & Reminders (`/api/interests/me`, `POST /api/events/:id/interest`, `DELETE /api/events/:id/interest`)**
+  - Lets authenticated members mark upcoming events as Interested with customizable reminder lead times (`1h`, `24h`, `3d`, `7d`) stored in SQLite/Turso.
 
 ### Frontend Single-Page Application (React + Tailwind CSS)
 - **Authentication View** with Sign In / Create Account tabs and one-click Quick Demo Credential autofill for both Member and Admin accounts.
@@ -32,7 +34,8 @@ EventHub is a full-stack Event Ticket Booking System built using Test-Driven Dev
 - **Upcoming Events Dashboard** featuring a sleek inline **Glass Metrics Ribbon**, a 4-style **Curated Experience Collections** showcase (`CategorySpotlights`), quick category pills paired with a single expandable **Search & Filters** multi-criteria drawer, unified photo-banner Event Cards with brief synopses, and disabled `Book Tickets` buttons for sold-out or already-started events.
 - **Dual-Mode Ticket Booking Modal (`BookTicketModal` + `VenueTicketing`):** Choose between an interactive **3D Seat Map** (`src/components/ui/venue-ticketing.tsx` supporting Stadium, Arena, and Ice/Theatre configurations, orbit/zoom/pan, live "View from seat" preview, and "Best available" block finder) or a **Quick Quantity** stepper, synced directly to backend seat counts and ticket pricing.
 - **Interactive Two-Sided E-Ticket Pass (`LunarBoardingPass`)** in `src/components/ui/lunar-boarding-pass.tsx` wrapped by `EventTicketModal`: automatically opens upon booking and from **My Bookings**, populated with the live booking's pass holder, event code, venue, showtime, ticket count, total paid, interactive 3D flip (VIP Pass ↔ Ticket Stub), and tearable perforated stub.
-- **My Bookings Page** with booking summary metrics, status pills (`Confirmed` / `Cancelled`), **View E-Ticket** trigger, and pre-event cancellation controls.
+- **My Bookings & Reminders Page** with booking summary metrics, an **Upcoming Reminder Spotlight** alert banner, live event countdowns, status pills (`Confirmed` / `Cancelled`), **View E-Ticket** trigger, pre-event cancellation controls, a dedicated **Interested Events & Reminders** section with customizable reminder lead-time selectors, `.ics` calendar export with `VALARM`, clipboard invite sharing, and one-click direct **Book Tickets** actions.
+- **Interested Event Filtering & Navbar Quick Jump:** Mark any homepage card as Interested (`Heart` / `Remind` toggle), filter upcoming events to saved interests via **EventFilters**, and jump straight to saved reminders from the header bell badge.
 - **Admin Controls** to create, edit, delete events, and add seats inline.
 
 ---
@@ -72,8 +75,8 @@ EventHub is a full-stack Event Ticket Booking System built using Test-Driven Dev
 │   ├── src/
 │   │   ├── db/            # SQLite schema, transactions, and idempotent seeding
 │   │   ├── middleware/    # JWT auth, admin guard, and central error handling
-│   │   ├── routes/        # Auth, Events, and Bookings Express routers
-│   │   ├── services/      # AuthService, EventService, BookingService
+│   │   ├── routes/        # Auth, Events, Bookings, and Interests Express routers
+│   │   ├── services/      # AuthService, EventService, BookingService, InterestService
 │   │   ├── types/         # Shared domain models and node:sqlite declarations
 │   │   ├── utils/         # Custom AppError classes and input validators
 │   │   ├── app.ts         # Express application factory
@@ -139,21 +142,22 @@ cd frontend && npm run build
 ## Test Report
 
 ### Backend Suite (`cd backend && npm run test:coverage`)
-All **4 test files / 29 tests** pass against isolated file-backed SQLite and libSQL/Turso databases:
+All **5 test files / 33 tests** pass against isolated file-backed SQLite and libSQL/Turso databases:
 - `tests/auth.test.ts` — **10 passed**: registration, case-insensitive duplicate email conflict, input validation, role hardening, login, JWT verification.
 - `tests/events.test.ts` — **8 passed**: 401/403 access control, admin CRUD, unique `eventCode` enforcement, validation, chronological upcoming listing, multi-criteria search (`name`, `venue`, `category`, price range, date range).
 - `tests/bookings.test.ts` — **8 passed**: atomic ticket booking, frozen `totalPrice` at booking time, invalid ticket rejection without mutating seats, past-event rejection, admin `add-seats`, owner-only pre-event cancellation, seat restoration, double-cancel rejection.
-- `tests/persistence.test.ts` — **3 passed**: disk persistence across separate app restarts, idempotent seeding, and `@libsql/client` Turso serverless mode (`autoSeed`, atomic booking & cancellation).
+- `tests/interests.test.ts` — **4 passed**: authentication guard, marking events as Interested with custom/default reminder lead times, idempotent updates, invalid offset validation, and removal.
+- `tests/persistence.test.ts` — **3 passed**: disk persistence across separate app restarts, idempotent seeding (9+ curated sample events), and `@libsql/client` Turso serverless mode (`autoSeed`, atomic booking & cancellation).
 
 **Backend Coverage Summary (V8):**
-- Statements: **93.12%**
-- Branches: **84.19%**
-- Functions: **96.15%**
-- Lines: **93.12%**
+- Statements: **94.05%**
+- Branches: **85.37%**
+- Functions: **96.51%**
+- Lines: **94.05%**
 
 ### Frontend Suite (`cd frontend && npm test`)
-All **1 test file / 6 tests** pass via Vitest + React Testing Library + jsdom:
-- `tests/App.test.tsx` — **6 passed**: disabled `Book Tickets` buttons for sold-out and started events, admin-only controls visibility, cancellation eligibility in `MyBookingsView`, distinct Admin Operations vs Member Insights role views in `EventInsightsView`, 3D Seat Map inventory synchronization (`seatsAvailable` matching per-section counts and `Best available` selection), and end-to-end login → book (3D Seat Map & Quick Quantity + E-Ticket pass) → My Bookings → cancel → `Insights` & `Themes` icon menu switching flow.
+All **1 test file / 7 tests** pass via Vitest + React Testing Library + jsdom:
+- `tests/App.test.tsx` — **7 passed**: disabled `Book Tickets` buttons for sold-out and started events, admin-only controls visibility, cancellation eligibility in `MyBookingsView`, distinct Admin Operations vs Member Insights role views in `EventInsightsView`, 3D Seat Map inventory synchronization (`seatsAvailable` matching per-section counts and `Best available` selection), Interested card toggles + Saved Reminders reminder-timing & `.ics` calendar export workflow, and end-to-end login → book (3D Seat Map & Quick Quantity + E-Ticket pass) → My Bookings → cancel → `Insights` & `Themes` icon menu switching flow.
 
 ### Live End-to-End Browser Verification
 Verified against the live Express + SQLite backend and Vite React frontend using headless Chrome (Playwright) covering login, event browsing, booking modal calculation, booking confirmation, seat count updates, booking cancellation, and admin mode.
