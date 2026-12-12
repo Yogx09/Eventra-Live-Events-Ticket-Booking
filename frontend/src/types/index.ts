@@ -62,3 +62,14 @@ export interface EventPayload {
   ticketPrice: number;
   seatsAvailable: number;
 }
+
+export type ReminderOffset = '1h' | '24h' | '3d' | '7d';
+
+export interface InterestItem {
+  id: string;
+  userId: string;
+  eventId: string;
+  reminderOffset: ReminderOffset;
+  createdAt: string;
+  event: EventItem;
+}

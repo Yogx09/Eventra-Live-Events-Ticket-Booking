@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Cpu,
   Drama,
+  Heart,
   Music,
   RotateCcw,
   Search,
@@ -20,6 +21,9 @@ interface EventFiltersProps {
   onReset: () => void;
   totalResults: number;
   allEvents?: EventItem[];
+  interestedOnly?: boolean;
+  interestedCount?: number;
+  onToggleInterestedOnly?: () => void;
 }
 
 const CATEGORIES = ['concert', 'conference', 'sports', 'theatre', 'festival', 'workshop'];
@@ -36,7 +40,10 @@ export function EventFilters({
   onChange,
   onReset,
   totalResults,
-  allEvents = []
+  allEvents = [],
+  interestedOnly = false,
+  interestedCount = 0,
+  onToggleInterestedOnly
 }: EventFiltersProps) {
   const [open, setOpen] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -87,10 +94,15 @@ export function EventFilters({
         >
           <button
             type="button"
-            onClick={() => updateField('category', '')}
-            aria-pressed={!filters.category}
+            onClick={() => {
+              updateField('category', '');
+              if (interestedOnly && onToggleInterestedOnly) {
+                onToggleInterestedOnly();
+              }
+            }}
+            aria-pressed={!filters.category && !interestedOnly}
             className={`cb-btn h-8 shrink-0 gap-1.5 px-3 text-xs ${
-              !filters.category ? 'cb-btn-ink' : ''
+              !filters.category && !interestedOnly ? 'cb-btn-ink' : ''
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -125,6 +137,29 @@ export function EventFilters({
               </button>
             );
           })}
+
+          {onToggleInterestedOnly && (
+            <button
+              type="button"
+              onClick={onToggleInterestedOnly}
+              aria-pressed={interestedOnly}
+              className={`cb-btn h-8 shrink-0 gap-1.5 px-3 text-xs ${
+                interestedOnly ? 'cb-btn-ink' : ''
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${interestedOnly ? 'fill-current' : ''}`} />
+              <span>Interested</span>
+              {interestedCount > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0 text-[10px] font-bold ${
+                    interestedOnly ? 'bg-white/20' : 'cb-well'
+                  }`}
+                >
+                  {interestedCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">

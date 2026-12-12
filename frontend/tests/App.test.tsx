@@ -7,7 +7,8 @@ import { EventCard } from '../src/components/EventCard';
 import { BookTicketModal } from '../src/components/BookTicketModal';
 import { EventInsightsView } from '../src/components/EventInsightsView';
 import { MyBookingsView } from '../src/components/MyBookingsView';
-import type { BookingItem, EventItem, User } from '../src/types';
+import { buildEventIcs } from '../src/lib/eventUtils';
+import type { BookingItem, EventItem, InterestItem, User } from '../src/types';
 
 const futureIso = (days: number) =>
   new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -418,5 +419,95 @@ describe('BookTicketModal 3D seat map synchronization', () => {
     await waitFor(() => {
       expect(screen.getByText(/found 2 together/i)).toBeInTheDocument();
     });
+  });
+});
+
+describe('Interested events & reminders workflow', () => {
+  it('supports marking Interested on EventCard and managing reminders in MyBookingsView', async () => {
+    const user = userEvent.setup();
+    const onToggleInterest = vi.fn();
+    const onUpdateReminder = vi.fn().mockResolvedValue(undefined);
+    const onRemoveInterest = vi.fn().mockResolvedValue(undefined);
+    const onBookEvent = vi.fn();
+
+    const { rerender, unmount } = render(
+      <EventCard
+        event={upcomingEvent}
+        isAdmin={false}
+        isInterested={false}
+        onToggleInterest={onToggleInterest}
+        onBook={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onAddSeats={vi.fn()}
+      />
+    );
+
+    const interestBtn = screen.getByRole('button', { name: /mark as interested/i });
+    expect(interestBtn).toHaveAttribute('aria-pressed', 'false');
+    await user.click(interestBtn);
+    expect(onToggleInterest).toHaveBeenCalledWith(upcomingEvent);
+
+    rerender(
+      <EventCard
+        event={upcomingEvent}
+        isAdmin={false}
+        isInterested={true}
+        reminderOffset="24h"
+        onToggleInterest={onToggleInterest}
+        onBook={vi.fn()}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onAddSeats={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: /remove interested reminder/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByText(/reminder · 24 hours before/i)).toBeInTheDocument();
+    unmount();
+
+    const savedInterest: InterestItem = {
+      id: 'int-1',
+      userId: sampleUser.id,
+      eventId: upcomingEvent.id,
+      reminderOffset: '24h',
+      createdAt: new Date().toISOString(),
+      event: upcomingEvent
+    };
+
+    render(
+      <MyBookingsView
+        bookings={[]}
+        interests={[savedInterest]}
+        loading={false}
+        onCancelBooking={vi.fn()}
+        onViewTicket={vi.fn()}
+        onBrowseEvents={vi.fn()}
+        onUpdateReminder={onUpdateReminder}
+        onRemoveInterest={onRemoveInterest}
+        onBookEvent={onBookEvent}
+      />
+    );
+
+    expect(screen.getByText(/saved reminders/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: upcomingEvent.name })).toBeInTheDocument();
+    expect(screen.getAllByText(/starts in/i).length).toBeGreaterThan(0);
+
+    const select = screen.getByLabelText(/reminder timing/i);
+    await user.selectOptions(select, '3d');
+    expect(onUpdateReminder).toHaveBeenCalledWith(upcomingEvent.id, '3d');
+
+    await user.click(screen.getByRole('button', { name: /book tickets/i }));
+    expect(onBookEvent).toHaveBeenCalledWith(upcomingEvent);
+
+    await user.click(screen.getByRole('button', { name: /remove reminder/i }));
+    expect(onRemoveInterest).toHaveBeenCalledWith(upcomingEvent.id);
+
+    const ics = buildEventIcs(upcomingEvent, '3d');
+    expect(ics).toContain('BEGIN:VALARM');
+    expect(ics).toContain('TRIGGER:-P3D');
+    expect(ics).toContain(upcomingEvent.name);
   });
 });

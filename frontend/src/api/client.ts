@@ -3,6 +3,8 @@ import type {
   EventItem,
   EventPayload,
   EventSearchFilters,
+  InterestItem,
+  ReminderOffset,
   User
 } from '../types';
 
@@ -140,6 +142,26 @@ export const apiClient = {
     return requestJson<{ booking: BookingItem; event: EventItem }>(
       `/bookings/${bookingId}/cancel`,
       { method: 'POST' },
+      token
+    );
+  },
+
+  getMyInterests(token: string) {
+    return requestJson<{ interests: InterestItem[] }>('/interests/me', {}, token);
+  },
+
+  markInterested(token: string, eventId: string, reminderOffset: ReminderOffset = '24h') {
+    return requestJson<{ interest: InterestItem }>(
+      `/events/${eventId}/interest`,
+      { method: 'POST', body: JSON.stringify({ reminderOffset }) },
+      token
+    );
+  },
+
+  removeInterest(token: string, eventId: string) {
+    return requestJson<{ removed: boolean }>(
+      `/events/${eventId}/interest`,
+      { method: 'DELETE' },
       token
     );
   }

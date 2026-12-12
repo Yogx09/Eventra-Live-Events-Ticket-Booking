@@ -1,19 +1,27 @@
 import {
   Armchair,
+  BellRing,
   Calendar,
+  Clock,
   Edit3,
+  Heart,
   MapPin,
   PlusCircle,
   Ticket,
   Trash2
 } from 'lucide-react';
 import { getCategoryEditorial, getEventBrief, getEventPhoto } from '@/lib/eventMedia';
-import type { EventItem } from '../types';
+import { formatCountdown, getReminderLabel } from '@/lib/eventUtils';
+import type { EventItem, ReminderOffset } from '../types';
 
 interface EventCardProps {
   event: EventItem;
   isAdmin: boolean;
   index?: number;
+  isInterested?: boolean;
+  reminderOffset?: ReminderOffset;
+  interestBusy?: boolean;
+  onToggleInterest?: (event: EventItem) => void;
   onBook: (event: EventItem) => void;
   onEdit: (event: EventItem) => void;
   onDelete: (event: EventItem) => void;
@@ -35,12 +43,17 @@ export function EventCard({
   event,
   isAdmin,
   index = 0,
+  isInterested = false,
+  reminderOffset = '24h',
+  interestBusy = false,
+  onToggleInterest,
   onBook,
   onEdit,
   onDelete,
   onAddSeats
 }: EventCardProps) {
-  const hasStarted = new Date(event.dateTime).getTime() <= Date.now();
+  const countdown = formatCountdown(event.dateTime);
+  const hasStarted = countdown.hasStarted;
   const isSoldOut = event.seatsAvailable <= 0;
   const bookDisabled = hasStarted || isSoldOut;
 
@@ -77,9 +90,37 @@ export function EventCard({
             >
               {event.category}
             </span>
-            <span className="rounded-lg bg-slate-950/65 px-2 py-0.5 font-mono text-[11px] font-semibold text-white/95 ring-1 ring-white/15 backdrop-blur-md">
-              {event.eventCode}
-            </span>
+
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-lg bg-slate-950/65 px-2 py-0.5 font-mono text-[11px] font-semibold text-white/95 ring-1 ring-white/15 backdrop-blur-md">
+                {event.eventCode}
+              </span>
+              {onToggleInterest && (
+                <button
+                  type="button"
+                  disabled={interestBusy}
+                  onClick={() => onToggleInterest(event)}
+                  aria-pressed={isInterested}
+                  aria-label={
+                    isInterested
+                      ? `Remove interested reminder for ${event.name}`
+                      : `Mark as interested in ${event.name}`
+                  }
+                  title={
+                    isInterested
+                      ? `Reminder set (${getReminderLabel(reminderOffset)}) · Click to remove`
+                      : 'Mark as interested & set reminder'
+                  }
+                  className={`grid h-7 w-7 place-items-center rounded-full ring-1 transition active:scale-95 ${
+                    isInterested
+                      ? 'bg-rose-500 text-white ring-rose-300/60 shadow-lg'
+                      : 'bg-slate-950/65 text-white/90 ring-white/20 hover:bg-slate-900'
+                  }`}
+                >
+                  <Heart className={`h-3.5 w-3.5 ${isInterested ? 'fill-current' : ''}`} />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="absolute inset-x-3.5 bottom-2.5 flex items-center justify-between gap-2 text-white">
@@ -92,9 +133,20 @@ export function EventCard({
               )}
             </span>
 
-            {hasStarted && (
+            {hasStarted ? (
               <span className="rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold text-slate-200 ring-1 ring-white/15">
                 Started
+              </span>
+            ) : (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 backdrop-blur-md ${
+                  countdown.isSoon
+                    ? 'bg-amber-500/85 text-slate-950 ring-amber-200/60'
+                    : 'bg-slate-950/65 text-slate-100 ring-white/15'
+                }`}
+              >
+                <Clock className="h-2.5 w-2.5" />
+                {countdown.shortLabel}
               </span>
             )}
           </div>
@@ -102,7 +154,9 @@ export function EventCard({
 
         {/* Event Identity, Brief Description & Venue Schedule */}
         <div className="p-4 sm:p-5">
-          <h3 className="line-clamp-1 text-[17px] font-bold tracking-tight">{event.name}</h3>
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="line-clamp-1 text-[17px] font-bold tracking-tight">{event.name}</h3>
+          </div>
           <p className="cb-muted mt-1 line-clamp-2 text-xs leading-relaxed">{brief}</p>
 
           <div className="cb-muted mt-3 space-y-1.5 text-xs">
@@ -115,12 +169,22 @@ export function EventCard({
               <span className="truncate">{event.venue}</span>
             </div>
           </div>
+
+          {isInterested && (
+            <div
+              className="mt-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+              style={{ background: 'var(--cb-warn-soft)', color: 'var(--cb-warn)' }}
+            >
+              <BellRing className="h-3 w-3" />
+              <span>Reminder · {getReminderLabel(reminderOffset)}</span>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Pricing & CTA Footer */}
       <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--cb-line)] pt-3.5">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--cb-line)] pt-3.5">
           <div>
             <p className="cb-faint text-[10px] font-semibold uppercase tracking-wider">
               Ticket Price
@@ -128,17 +192,36 @@ export function EventCard({
             <p className="text-lg font-bold">${event.ticketPrice.toFixed(2)}</p>
           </div>
 
-          <button
-            type="button"
-            disabled={bookDisabled}
-            onClick={() => onBook(event)}
-            className={`cb-btn h-9 px-4 text-xs ${
-              bookDisabled ? 'cursor-not-allowed opacity-45' : 'cb-btn-ink'
-            }`}
-          >
-            <Ticket className="h-3.5 w-3.5" />
-            {bookLabel}
-          </button>
+          <div className="flex items-center gap-1.5">
+            {onToggleInterest && (
+              <button
+                type="button"
+                disabled={interestBusy}
+                onClick={() => onToggleInterest(event)}
+                className="cb-btn h-9 px-3 text-xs"
+                style={
+                  isInterested
+                    ? { background: 'var(--cb-warn-soft)', color: 'var(--cb-warn)' }
+                    : undefined
+                }
+              >
+                <BellRing className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{isInterested ? 'Saved' : 'Remind'}</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              disabled={bookDisabled}
+              onClick={() => onBook(event)}
+              className={`cb-btn h-9 px-4 text-xs ${
+                bookDisabled ? 'cursor-not-allowed opacity-45' : 'cb-btn-ink'
+              }`}
+            >
+              <Ticket className="h-3.5 w-3.5" />
+              {bookLabel}
+            </button>
+          </div>
         </div>
 
         {isAdmin && (

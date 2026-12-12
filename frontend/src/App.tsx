@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import {
+  BellRing,
   CalendarCheck,
   CalendarX2,
   ChartColumn,
@@ -35,6 +36,8 @@ import type {
   EventItem,
   EventPayload,
   EventSearchFilters,
+  InterestItem,
+  ReminderOffset,
   User
 } from './types';
 
@@ -89,6 +92,9 @@ export function App() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [heroEvents, setHeroEvents] = useState<EventItem[]>([]);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
+  const [interests, setInterests] = useState<InterestItem[]>([]);
+  const [busyInterestIds, setBusyInterestIds] = useState<Record<string, boolean>>({});
+  const [interestedOnly, setInterestedOnly] = useState(false);
   const [filters, setFilters] = useState<EventSearchFilters>(INITIAL_FILTERS);
   const [loadingEvents, setLoadingEvents] = useState(false);
   const [loadingBookings, setLoadingBookings] = useState(false);
@@ -138,6 +144,8 @@ export function App() {
     setEvents([]);
     setHeroEvents([]);
     setBookings([]);
+    setInterests([]);
+    setInterestedOnly(false);
     setActiveTab('events');
   }, []);
 
@@ -206,6 +214,16 @@ export function App() {
     }
   }, [token, showToast]);
 
+  const fetchInterests = useCallback(async () => {
+    if (!token) return;
+    try {
+      const data = await apiClient.getMyInterests(token);
+      setInterests(data.interests);
+    } catch {
+      // Keep UI resilient if interests haven't loaded yet
+    }
+  }, [token]);
+
   useEffect(() => {
     if (token && user) {
       void fetchEvents();
@@ -215,14 +233,16 @@ export function App() {
   useEffect(() => {
     if (token && user) {
       void fetchBookings();
+      void fetchInterests();
     }
-  }, [token, user, fetchBookings]);
+  }, [token, user, fetchBookings, fetchInterests]);
 
   useEffect(() => {
     if (token && user && activeTab === 'bookings') {
       void fetchBookings();
+      void fetchInterests();
     }
-  }, [token, user, activeTab, fetchBookings]);
+  }, [token, user, activeTab, fetchBookings, fetchInterests]);
 
   function handleAuthenticated(nextToken: string, nextUser: User) {
     localStorage.setItem(TOKEN_KEY, nextToken);
@@ -283,9 +303,72 @@ export function App() {
       await apiClient.deleteEvent(token, event.id);
       setEvents((prev) => prev.filter((e) => e.id !== event.id));
       setHeroEvents((prev) => prev.filter((e) => e.id !== event.id));
+      setInterests((prev) => prev.filter((i) => i.eventId !== event.id));
       showToast('success', `Deleted "${event.name}"`);
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Failed to delete event');
+    }
+  }
+
+  async function handleToggleInterest(event: EventItem) {
+    if (!token) return;
+    const isAlready = interests.some((i) => i.eventId === event.id);
+    setBusyInterestIds((prev) => ({ ...prev, [event.id]: true }));
+    try {
+      if (isAlready) {
+        await apiClient.removeInterest(token, event.id);
+        setInterests((prev) => prev.filter((i) => i.eventId !== event.id));
+        showToast('success', `Removed reminder for ${event.name}`);
+      } else {
+        const res = await apiClient.markInterested(token, event.id, '24h');
+        setInterests((prev) => [
+          ...prev.filter((i) => i.eventId !== event.id),
+          res.interest
+        ]);
+        showToast('success', 'Marked Interested! Reminder saved in My Bookings.');
+      }
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Could not update reminder');
+    } finally {
+      setBusyInterestIds((prev) => ({ ...prev, [event.id]: false }));
+    }
+  }
+
+  async function handleUpdateReminder(eventId: string, reminderOffset: ReminderOffset) {
+    if (!token) return;
+    try {
+      const res = await apiClient.markInterested(token, eventId, reminderOffset);
+      setInterests((prev) =>
+        prev.map((i) => (i.eventId === eventId ? res.interest : i))
+      );
+      showToast('success', `Reminder updated to ${reminderOffset} before start`);
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Could not update reminder');
+    }
+  }
+
+  async function handleRemoveInterest(eventId: string) {
+    if (!token) return;
+    try {
+      await apiClient.removeInterest(token, eventId);
+      setInterests((prev) => prev.filter((i) => i.eventId !== eventId));
+      showToast('success', 'Removed from Saved Reminders.');
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Could not remove reminder');
+    }
+  }
+
+  function handleShareEvent(event: EventItem) {
+    const shareText = `${event.name} (${event.eventCode}) · ${event.venue} · $${event.ticketPrice.toFixed(
+      2
+    )} — Join me on EventHub!`;
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(shareText)
+        .then(() => showToast('success', 'Event details copied to clipboard!'))
+        .catch(() => showToast('success', shareText));
+    } else {
+      showToast('success', shareText);
     }
   }
 
@@ -315,6 +398,19 @@ export function App() {
   const confirmedBookings = useMemo(
     () => bookings.filter((b) => b.status === 'confirmed'),
     [bookings]
+  );
+
+  const interestMap = useMemo(() => {
+    const map = new Map<string, InterestItem>();
+    for (const item of interests) {
+      map.set(item.eventId, item);
+    }
+    return map;
+  }, [interests]);
+
+  const displayedEvents = useMemo(
+    () => (interestedOnly ? events.filter((e) => interestMap.has(e.id)) : events),
+    [events, interestedOnly, interestMap]
   );
 
   const dashboardMetrics = useMemo(() => {
@@ -373,6 +469,7 @@ export function App() {
               user={user}
               activeTab={activeTab}
               bookingsCount={confirmedBookings.length}
+              remindersCount={interests.length}
               theme={theme}
               palette={palette}
               onTabChange={handleTabChange}
@@ -503,6 +600,17 @@ export function App() {
 
                       <button
                         type="button"
+                        onClick={() => handleTabChange('bookings')}
+                        className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition hover:bg-[var(--cb-well)]"
+                        title="Open Saved Reminders & Tickets"
+                      >
+                        <BellRing className="h-3.5 w-3.5 text-[var(--cb-warn)]" />
+                        <span>{interests.length}</span>
+                        <span className="cb-muted text-[11px]">Saved</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => handleTabChange('insights')}
                         className="cb-btn cb-btn-ink ml-1 h-7 gap-1.5 px-3 text-[11px]"
                       >
@@ -523,9 +631,15 @@ export function App() {
                   <EventFilters
                     filters={filters}
                     onChange={setFilters}
-                    onReset={() => setFilters(INITIAL_FILTERS)}
-                    totalResults={events.length}
+                    onReset={() => {
+                      setFilters(INITIAL_FILTERS);
+                      setInterestedOnly(false);
+                    }}
+                    totalResults={displayedEvents.length}
                     allEvents={heroEvents.length > 0 ? heroEvents : events}
+                    interestedOnly={interestedOnly}
+                    interestedCount={interests.length}
+                    onToggleInterestedOnly={() => setInterestedOnly((prev) => !prev)}
                   />
 
                   {loadingEvents ? (
@@ -534,30 +648,41 @@ export function App() {
                         <div key={item} className="cb-pane h-64 animate-pulse" />
                       ))}
                     </div>
-                  ) : events.length === 0 ? (
+                  ) : displayedEvents.length === 0 ? (
                     <div className="cb-pane px-6 py-16 text-center">
                       <CalendarX2 className="cb-faint mx-auto h-10 w-10" />
                       <h2 className="mt-3 text-lg font-semibold">
-                        No matching events found
+                        {interestedOnly
+                          ? 'No interested events matching yet'
+                          : 'No matching events found'}
                       </h2>
                       <p className="cb-muted mt-1 text-sm">
-                        Try adjusting your search filters or check back later for new listings.
+                        {interestedOnly
+                          ? 'Mark any upcoming event with the heart button to track reminders here.'
+                          : 'Try adjusting your search filters or check back later for new listings.'}
                       </p>
                     </div>
                   ) : (
                     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                      {events.map((event, idx) => (
-                        <EventCard
-                          key={event.id}
-                          event={event}
-                          index={idx}
-                          isAdmin={user.role === 'admin'}
-                          onBook={setBookingTarget}
-                          onEdit={setEditingEvent}
-                          onDelete={handleDeleteEvent}
-                          onAddSeats={setAddSeatsTarget}
-                        />
-                      ))}
+                      {displayedEvents.map((event, idx) => {
+                        const saved = interestMap.get(event.id);
+                        return (
+                          <EventCard
+                            key={event.id}
+                            event={event}
+                            index={idx}
+                            isAdmin={user.role === 'admin'}
+                            isInterested={Boolean(saved)}
+                            reminderOffset={saved?.reminderOffset}
+                            interestBusy={Boolean(busyInterestIds[event.id])}
+                            onToggleInterest={handleToggleInterest}
+                            onBook={setBookingTarget}
+                            onEdit={setEditingEvent}
+                            onDelete={handleDeleteEvent}
+                            onAddSeats={setAddSeatsTarget}
+                          />
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -566,21 +691,27 @@ export function App() {
                   <div>
                     <p className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-[0.12em] text-[var(--cb-primary-ink)] uppercase">
                       <Ticket className="h-3.5 w-3.5" />
-                      Reservations &amp; E-Tickets
+                      Reservations, E-Tickets &amp; Reminders
                     </p>
                     <div className="mt-1">
-                      <RiseTitle text="My Bookings" />
+                      <RiseTitle text="My Bookings & Reminders" />
                     </div>
                     <p className="cb-muted mt-1 text-sm">
-                      Review your ticket reservations or cancel upcoming bookings before they start.
+                      Manage your confirmed passes, export calendar alerts, and track upcoming
+                      interested events before they sell out.
                     </p>
                   </div>
                   <MyBookingsView
                     bookings={bookings}
+                    interests={interests}
                     loading={loadingBookings}
                     onCancelBooking={handleCancelBooking}
                     onViewTicket={(booking) => setTicketModalData({ booking })}
                     onBrowseEvents={() => handleTabChange('events')}
+                    onUpdateReminder={handleUpdateReminder}
+                    onRemoveInterest={handleRemoveInterest}
+                    onBookEvent={setBookingTarget}
+                    onShareEvent={handleShareEvent}
                   />
                 </div>
               ) : (

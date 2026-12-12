@@ -1,4 +1,4 @@
-import { LogOut, Plus, ShieldCheck, Ticket } from 'lucide-react';
+import { BellRing, LogOut, Plus, ShieldCheck, Ticket } from 'lucide-react';
 import {
   PillTabs,
   type CorbelPalette,
@@ -13,6 +13,7 @@ interface NavbarProps {
   user: User;
   activeTab: AppTab;
   bookingsCount: number;
+  remindersCount?: number;
   theme: CorbelTheme;
   palette: CorbelPalette;
   onTabChange: (tab: AppTab) => void;
@@ -35,6 +36,7 @@ export function Navbar({
   user,
   activeTab,
   bookingsCount,
+  remindersCount = 0,
   theme,
   palette,
   onTabChange,
@@ -78,6 +80,20 @@ export function Navbar({
         </div>
 
         <div className="flex items-center gap-2">
+          {remindersCount > 0 && (
+            <button
+              type="button"
+              onClick={() => onTabChange('bookings')}
+              aria-label={`View ${remindersCount} saved event reminders`}
+              title="Open Tickets & Saved Reminders"
+              className="cb-btn cb-btn-sm h-9 gap-1.5 rounded-full px-3"
+              style={{ background: 'var(--cb-warn-soft)', color: 'var(--cb-warn)' }}
+            >
+              <BellRing className="h-3.5 w-3.5" />
+              <span className="text-xs font-bold">{remindersCount}</span>
+            </button>
+          )}
+
           <ThemeMenu
             theme={theme}
             palette={palette}
